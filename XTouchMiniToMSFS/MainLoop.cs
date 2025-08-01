@@ -29,16 +29,16 @@ namespace XTouchMiniToMSFS
                 _logger.LogInformation("Connected to XTouch-mini");
 
                 //todo: implement real handlers for these
-                controller.ButtonUp += (sender, args) => _logger.LogInformation($"Button {args.Button} in {args.Layer} released");
-                controller.KnobDown += (sender, args) => _logger.LogInformation($"Knob {args.Knob} in {args.Layer} pressed");
-                controller.KnobUp += (sender, args) => _logger.LogInformation($"Knob {args.Knob} in {args.Layer} released");
-                controller.FaderMoved += (sender, args) => _logger.LogInformation($"Fader {args.Layer} moved to position {args.Position}");
+                controller.ButtonUp += (sender, args) => _logger.LogTrace($"Button {args.Button} in {args.Layer} released");
+                controller.KnobDown += (sender, args) => _logger.LogTrace($"Knob {args.Knob} in {args.Layer} pressed");
+                controller.KnobUp += (sender, args) => _logger.LogTrace($"Knob {args.Knob} in {args.Layer} released");
+                controller.FaderMoved += (sender, args) => _logger.LogTrace($"Fader {args.Layer} moved to position {args.Position}");
 
                 _simConnectWrapper.Init();
 
                 controller.KnobTurned += (sender, args) =>
                 {
-                    _logger.LogInformation($"Knob {args.Knob} in {args.Layer} turned to position {args.Value}");
+                    _logger.LogTrace($"Knob {args.Knob} in {args.Layer} turned to position {args.Value}");
 
                     //todo: this should be calculated in the XTouchMini library, not here.
                     var isPositive = args.Value > 64 ? true : false;
@@ -60,7 +60,7 @@ namespace XTouchMiniToMSFS
 
                 controller.ButtonDown += (sender, args) =>
                 {
-                    _logger.LogInformation($"Button {args.Button} in {args.Layer} pressed");
+                    _logger.LogTrace($"Button {args.Button} in {args.Layer} pressed");
                     _simConnectWrapper.ButtonDown(args.Layer.ToString(), args.Button);
                 };
 

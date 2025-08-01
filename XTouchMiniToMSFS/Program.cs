@@ -12,7 +12,7 @@ class Program
 {
     static async Task Main(string[] args)
     {
-        LoggingConfig.ConfigureLogging(); // Configure logging once at startup
+        LoggingConfig.ConfigureLogging();
 
         var logger = LoggingConfig.LoggerFactory.CreateLogger("XTouchMiniToMSFS");
 
