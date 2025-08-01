@@ -49,7 +49,7 @@ namespace XTouchMiniToMSFS
 
                 SimConnect.OnRecvSimobjectDataBytype += new SimConnect.RecvSimobjectDataBytypeEventHandler(simconnect_OnRecvSimobjectDataBytype);
             }
-            catch (COMException exception)
+            catch (COMException)
             {
                 _logger.LogInformation($"Failed to connect to MSFS");
                 CloseConnection();
@@ -82,6 +82,10 @@ namespace XTouchMiniToMSFS
             public string Parameter { get; set; }
         }
 
+        public string ConfigFile { get; private set; } = "<Aircraft not loaded yet>";
+        public string LoadedAircraft { get; private set; } = "<Aircraft not loaded yet>";
+
+
         //todo: add command line folder to look for config files in. If not provided, use current directory.
         private void LoadEventBindings(string configFile)
         {
@@ -91,16 +95,33 @@ namespace XTouchMiniToMSFS
 
             if (!File.Exists(configFile))
             {
-                _logger.LogInformation($"Config file not found: {configFile}. Will use {_defaultConfigFileName}");
-                if (!File.Exists(_defaultConfigFileName))
+                // aircraft specific config file not found, try the default one
+                _logger.LogInformation($"Aircaft specific config file not found: {configFile}. Try to use user supplied {_userSuppliedDefaultBindingsFile}");
+                if (File.Exists(_userSuppliedDefaultBindingsFile))
                 {
-                    _logger.LogError($"Default config file not found: {_defaultConfigFileName}. Cannot proceed without a valid config file.");
-                    return;
+                    configFile = _userSuppliedDefaultBindingsFile;
                 }
-                configFile = _defaultConfigFileName;
+                else
+                {
+                    _logger.LogInformation($"User supplied default config file not found: {_userSuppliedDefaultBindingsFile}. Try to use {_distributedBindingsFile} from install folder");
+                    string distributedBindingsFileFullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, _distributedBindingsFile);
+
+                    if (File.Exists(distributedBindingsFileFullPath))
+                    { 
+                        configFile = distributedBindingsFileFullPath;
+                    }
+                    else
+                    {
+                        _logger.LogError($"Bindings file from install folder not found: {distributedBindingsFileFullPath}. Cannot proceed without a valid config file.");
+                        ConfigFile = $"Default config file not found: {_distributedBindingsFile} in install folder. No mappings loaded.";
+                        return;
+                    }
+                }
             }
 
             _logger.LogInformation("Loading event bindings from config file: " + configFile);
+
+            ConfigFile = configFile;
 
             List<EventBinding> bindings;
             try
@@ -209,7 +230,8 @@ namespace XTouchMiniToMSFS
             }
         }
 
-        private const string _defaultConfigFileName = "XTouchMiniToMSFS.json"; 
+        private const string _userSuppliedDefaultBindingsFile = "default.json"; 
+        private const string _distributedBindingsFile = "XTouchMiniToMSFS.json"; 
 
 
         private void LoadEventBindingsForAircraft(string loadedAircraftPath)
@@ -221,26 +243,24 @@ namespace XTouchMiniToMSFS
             int prefixIndex = loadedAircraftFullPathLower.IndexOf(prefix);
             int suffixIndex = loadedAircraftFullPathLower.LastIndexOf(suffix);
 
-            string loadedAircraft = string.Empty;
-
             if (prefixIndex >= 0 && suffixIndex > prefixIndex)
             {
                 int start = prefixIndex + prefix.Length;
                 int length = suffixIndex - start;
-                loadedAircraft = loadedAircraftPath.Substring(start, length);
+                LoadedAircraft = loadedAircraftPath.Substring(start, length);
             }
             else
             {
                 _logger.LogWarning($"Unexpected LoadedAircraft path format from MSFS: {loadedAircraftPath}"); 
-                loadedAircraft = "";
+                LoadedAircraft = "Error parsing aircraft path from MSFS";
             }
             var configFile = "";
-            if (string.IsNullOrEmpty(loadedAircraft) || loadedAircraft.Equals("."))
+            if (string.IsNullOrEmpty(LoadedAircraft) || LoadedAircraft.Equals("."))
             {
-                configFile = $"{_defaultConfigFileName}";
+                configFile = $"{_distributedBindingsFile}";
             }
             else
-                configFile = $"{loadedAircraft}.json";
+                configFile = $"{LoadedAircraft}.json";
 
             LoadEventBindings(configFile);
         }

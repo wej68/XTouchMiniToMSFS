@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using XTouchMini.Model;
 
@@ -40,7 +41,7 @@ namespace XTouchMiniToMSFS
                 {
                     _logger.LogTrace($"Knob {args.Knob} in {args.Layer} turned to position {args.Value}");
 
-                    //todo: this should be calculated in the XTouchMini library, not here.
+                    // this should be calculated in the XTouchMini library, not here.
                     var isPositive = args.Value > 64 ? true : false;
 
                     ///////////////////////////////////////
@@ -76,21 +77,82 @@ namespace XTouchMiniToMSFS
             }
         }
 
-        private const int CheckForSimConnectConnectionSeconds = 10;
+        private const int SimConnectPollingSeconds = 10;
 
         private async Task MainSimConnectLoop()
         {
-            while (true)
+            Console.Clear();
+
+
+            Console.SetCursorPosition(0, 0);
+            Console.WriteLine("--- XTouchMiniToMSFS ---");
+            Console.SetCursorPosition(0, 2);
+            Console.WriteLine($" (note there's a {SimConnectPollingSeconds} second lag) ");
+
+            var keepRunning = true;
+            while (keepRunning)
             {
-                await Task.Delay(CheckForSimConnectConnectionSeconds * 1000);
-                if (_simConnectWrapper.SimConnect == null)
+                int lineNumber = 4;
+                Console.SetCursorPosition(0, lineNumber );
+                Console.WriteLine($"MSFS Connection Status:    {(_simConnectWrapper.SimConnect == null ? "Not Connected": "Connected"), -99}   ");
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine($"Aircraft Loaded in MSFS:   {_simConnectWrapper.LoadedAircraft, -99}");
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine($"Current Mapping File:      {_simConnectWrapper.ConfigFile, -99}");
+
+                lineNumber++;
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine("Hit any key to exit");
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine("");
+
+                using (CancellationTokenSource cts = new CancellationTokenSource())
                 {
-                    _logger.LogInformation("Attempting to connect to MSFS");
-                    _simConnectWrapper.Init();
-                }
-                else
-                {
-                    _simConnectWrapper.CheckForEvents();
+                    try
+                    {
+                        // Start a task to monitor for keystrokes
+                        Task inputTask = Task.Run(() =>
+                        {
+                            while (keepRunning)
+                            {
+                                if (Console.KeyAvailable)
+                                {
+                                    keepRunning = false;
+                                    cts.Cancel();
+                                }
+                                else
+                                {
+                                    Thread.Sleep(1000);
+                                }
+                            }
+                        });
+
+                        await Task.Delay(SimConnectPollingSeconds * 1000, cts.Token);
+
+                        if (!keepRunning)
+                        {
+                            // If we were cancelled, exit the loop
+                            break;
+                        }
+
+                        if (_simConnectWrapper.SimConnect == null)
+                        {
+                            _logger.LogInformation("Attempting to connect to MSFS");
+                            _simConnectWrapper.Init();
+                        }
+                        else
+                        {
+                            _simConnectWrapper.CheckForEvents();
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        Console.WriteLine("Exiting");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"An error occurred: {ex.Message}");
+                    }
                 }
             }
         }
