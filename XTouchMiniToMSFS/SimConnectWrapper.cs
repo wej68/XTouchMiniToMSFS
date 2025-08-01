@@ -38,38 +38,25 @@ namespace XTouchMiniToMSFS
                 SimConnect.OnRecvException += new SimConnect.RecvExceptionEventHandler(simconnect_OnRecvException);
 
                 //////////////////////////////////
+                // get the currently loaded aircraft and load the event bindings for it
+                SimConnect.OnRecvSystemState += new SimConnect.RecvSystemStateEventHandler(simconnect_OnRecvSystemState);
+                SimConnect.RequestSystemState(SystemStateRequests.AircraftLoaded, "AircraftLoaded");
 
+                // load event bindings whenever an aircraft is loaded in MSFS. Note this depends on SimConnect.ReceiveMessage being called periodically
                 SimConnect.OnRecvEventFilename += new SimConnect.RecvEventFilenameEventHandler(simconnect_OnRecvEventFilename);
                 SimConnect.SubscribeToSystemEvent(SystemEvents.AircraftLoaded, "AircraftLoaded");
-
-
-                SimConnect.OnRecvSystemState += new SimConnect.RecvSystemStateEventHandler(simconnect_OnRecvSystemState);
-                // get the loaded aircraft and load the event bindings for it
-                SimConnect.RequestSystemState(SystemStateRequests.AircraftLoaded, "AircraftLoaded");
-                System.Threading.Thread.Sleep(1000); //todo: is this even needed?
-                SimConnect.ReceiveMessage();
-                var configFile = "";
-                if (string.IsNullOrEmpty(_loadedAircraft) || _loadedAircraft.Equals("."))
-                {
-                    configFile = $"{_defaultConfigFileName}";
-                }
-                else
-                    configFile = $"{_loadedAircraft}.json";
-
-                LoadEventBindings(configFile);
                 //////////////////////////////////
 
                 SimConnect.OnRecvSimobjectDataBytype += new SimConnect.RecvSimobjectDataBytypeEventHandler(simconnect_OnRecvSimobjectDataBytype);
             }
             catch (COMException exception)
             {
-                //_logger.LogError($"COMException connecting to MSFS: {exception.Message}\n{exception.StackTrace}");
                 _logger.LogInformation($"Failed to connect to MSFS");
                 CloseConnection();
             }
             catch (Exception exception)
             {
-                _logger.LogError($"Exception connecting to MSFS: {exception.Message}\n{exception.StackTrace}");
+                _logger.LogError(exception, "Exception connecting to MSFS");
                 CloseConnection();
             }
         }
@@ -224,78 +211,70 @@ namespace XTouchMiniToMSFS
 
         private const string _defaultConfigFileName = "XTouchMiniToMSFS.json"; 
 
-        private string _loadedAircraft = string.Empty;
 
-        private void simconnect_OnRecvEventFilename(SimConnect sender, SIMCONNECT_RECV_EVENT_FILENAME data)
+        private void LoadEventBindingsForAircraft(string loadedAircraftPath)
         {
-            if (data.uEventID == (uint)SystemEvents.AircraftLoaded)
+            const string prefix = "simobjects\\airplanes\\";
+            const string suffix = "\\aircraft.cfg";
+            
+            string loadedAircraftFullPathLower = loadedAircraftPath.ToLowerInvariant();
+            int prefixIndex = loadedAircraftFullPathLower.IndexOf(prefix);
+            int suffixIndex = loadedAircraftFullPathLower.LastIndexOf(suffix);
+
+            string loadedAircraft = string.Empty;
+
+            if (prefixIndex >= 0 && suffixIndex > prefixIndex)
             {
-                // The filename of the loaded aircraft is in data.szFilename
-                string loadedAircraftFullPath = data.szFileName;
-                _logger.LogInformation($"New aircraft loaded: {loadedAircraftFullPath}");
-
-                // loadedAircraftFullPath will be something like "c:\users\derek\appdata\local\packages\microsoft.flightsimulator_8wekyb3d8bbwe\localcache\packages\official\onestore\asobo-aircraft-c172sp-as1000\simobjects\airplanes\asobo_c172sp_as1000\aircraft.cfg"
-                const string prefix = "simobjects\\airplanes\\";
-                const string suffix = "\\aircraft.cfg";
-                
-                string pathLower = loadedAircraftFullPath.ToLowerInvariant();
-
-                int prefixIndex = pathLower.IndexOf(prefix);
-                int suffixIndex = pathLower.LastIndexOf(suffix);
-
-                if (prefixIndex >= 0 && suffixIndex > prefixIndex)
-                {
-                    int start = prefixIndex + prefix.Length;
-                    int length = suffixIndex - start;
-                    _loadedAircraft = loadedAircraftFullPath.Substring(start, length);
-                    // result will be "asobo_c172sp_as1000"
-                }
-                else
-                {
-                    _logger.LogWarning($"Unexpected LoadedAircraft path format from MSFS: {loadedAircraftFullPath}"); 
-                    _loadedAircraft = "";
-                }
-                var configFile = "";
-                if (string.IsNullOrEmpty(_loadedAircraft) || _loadedAircraft.Equals("."))
-                {
-                    configFile = $"{_defaultConfigFileName}";
-                }
-                else
-                    configFile = $"{_loadedAircraft}.json";
-
-                LoadEventBindings(configFile);
+                int start = prefixIndex + prefix.Length;
+                int length = suffixIndex - start;
+                loadedAircraft = loadedAircraftPath.Substring(start, length);
             }
             else
             {
-                _logger.LogError($"Unhandled event ID from MSFS: {(uint)data.uEventID}. Ignoring");
+                _logger.LogWarning($"Unexpected LoadedAircraft path format from MSFS: {loadedAircraftPath}"); 
+                loadedAircraft = "";
             }
-        }
+            var configFile = "";
+            if (string.IsNullOrEmpty(loadedAircraft) || loadedAircraft.Equals("."))
+            {
+                configFile = $"{_defaultConfigFileName}";
+            }
+            else
+                configFile = $"{loadedAircraft}.json";
 
+            LoadEventBindings(configFile);
+        }
 
         private void simconnect_OnRecvSystemState(SimConnect sender, SIMCONNECT_RECV_SYSTEM_STATE data)
         {
             if (data.dwRequestID == (uint)SystemStateRequests.AircraftLoaded)
             {
-                var loadedAircraftFullPath = (string)data.szString;
-                // loadedAircraftFullPath will be "SimObjects\Airplanes\Carenado_C182RG\aircraft.CFG"
-                const string prefix = "SimObjects\\Airplanes\\";
-                const string suffix = "\\aircraft.CFG";
-                if (loadedAircraftFullPath.StartsWith(prefix) && loadedAircraftFullPath.EndsWith(suffix))
-                {
-                    _loadedAircraft = loadedAircraftFullPath.Substring(
-                        prefix.Length,
-                        loadedAircraftFullPath.Length - prefix.Length - suffix.Length
-                    );
-                }
-                else
-                {
-                    _logger.LogWarning($"Unexpected LoadedAircraft path format from MSFS: {loadedAircraftFullPath}."); 
-                    _loadedAircraft = "";
-                }
+                // loadedAircraftPath will be something like "SimObjects\Airplanes\Carenado_C182RG\aircraft.CFG"
+                var loadedAircraftPath = (string)data.szString;
+                _logger.LogInformation($"New aircraft loaded: {loadedAircraftPath}");
+
+                LoadEventBindingsForAircraft(loadedAircraftPath);
             }
             else
             {
-                _logger.LogError($"Unknown request ID from MSFS: {(uint)data.dwRequestID}");
+                _logger.LogError($"Unhandeled request ID from MSFS: {(uint)data.dwRequestID}. Ignoring");
+            }
+        }
+
+
+        private void simconnect_OnRecvEventFilename(SimConnect sender, SIMCONNECT_RECV_EVENT_FILENAME data)
+        {
+            if (data.uEventID == (uint)SystemEvents.AircraftLoaded)
+            {
+                // loadedAircraftPath will be something like "c:\users\myusername\appdata\local\packages\microsoft.flightsimulator_8wekyb3d8bbwe\localcache\packages\official\onestore\asobo-aircraft-c172sp-as1000\simobjects\airplanes\asobo_c172sp_as1000\aircraft.cfg"
+                string loadedAircraftPath = data.szFileName;
+                _logger.LogInformation($"New aircraft loaded: {loadedAircraftPath}");
+
+                LoadEventBindingsForAircraft(loadedAircraftPath);
+            }
+            else
+            {
+                _logger.LogError($"Unhandled event ID from MSFS: {(uint)data.uEventID}. Ignoring");
             }
         }
 

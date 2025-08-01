@@ -23,7 +23,7 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 
 # todo: troubleshooting instructions
 
-By default, logs are written to the `C:\Logs` folder. You can change this in the App.config file. Search for "serilog:write-to:File.path".
-You can set the logging level in the App.config file as well. Search for "serilog:minimum-level".
+- By default, logs are written to the `C:\Logs` folder. You can change this in the App.config file. Search for "serilog:write-to:File.path".
+- You can set the logging level in the App.config file as well. Search for "serilog:minimum-level".
 
 # todo: development instructions
