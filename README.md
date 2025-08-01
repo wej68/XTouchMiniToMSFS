@@ -1,2 +1,24 @@
 # XTouchMiniToMSFS
 Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft Flight Simulator (MSFS)
+
+# Features
+- Each X-Touch Mini control event can be mapped to any appropriate SimConnect event
+- Most SimConnect events that support increment/decrement or an on/off value can be used. 
+- Supports XTouch Mini's A and B banks
+- Can have a different mapping for each aircraft
+
+# Limitations
+- The program does not support multiple X-Touch Minis 
+- Currently only supports knobs left/right and buttons. Support for knob buttons and fader in the future.
+- Need to restart the program to apply changes to the mapping
+- Doesn't support anything more complex than a single SimConnect event per control. There's no ability to chain events or use conditions etc.
+- Doesn't support setting the X-Touch Mini's LEDs. The program only reads the state of the controls and sends events to MSFS.
+
+# 3rd party libraries used
+- Jon Skeet's XTouch Mini library: https://github.com/jskeet/DemoCode/tree/main/XTouchMini
+
+# todo: installation instructions
+
+# todo: configuration instructions
+
+# todo: development instructions
