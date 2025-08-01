@@ -27,6 +27,7 @@ namespace XTouchMiniToMSFS
             _logger = LoggingConfig.LoggerFactory.CreateLogger<SimConnectWrapper>();
         }
 
+        private bool _initializedAtLeastOnce = false;
         public void Init()
         {
             try
@@ -39,8 +40,11 @@ namespace XTouchMiniToMSFS
 
                 //////////////////////////////////
                 // get the currently loaded aircraft and load the event bindings for it
-                SimConnect.OnRecvSystemState += new SimConnect.RecvSystemStateEventHandler(simconnect_OnRecvSystemState);
-                SimConnect.RequestSystemState(SystemStateRequests.AircraftLoaded, "AircraftLoaded");
+                if (!_initializedAtLeastOnce)
+                {
+                    SimConnect.OnRecvSystemState += new SimConnect.RecvSystemStateEventHandler(simconnect_OnRecvSystemState);
+                    SimConnect.RequestSystemState(SystemStateRequests.AircraftLoaded, "AircraftLoaded");
+                }
 
                 // load event bindings whenever an aircraft is loaded in MSFS. Note this depends on SimConnect.ReceiveMessage being called periodically
                 SimConnect.OnRecvEventFilename += new SimConnect.RecvEventFilenameEventHandler(simconnect_OnRecvEventFilename);
@@ -48,6 +52,8 @@ namespace XTouchMiniToMSFS
                 //////////////////////////////////
 
                 SimConnect.OnRecvSimobjectDataBytype += new SimConnect.RecvSimobjectDataBytypeEventHandler(simconnect_OnRecvSimobjectDataBytype);
+
+                _initializedAtLeastOnce = true;
             }
             catch (COMException)
             {
@@ -85,13 +91,19 @@ namespace XTouchMiniToMSFS
         public string ConfigFile { get; private set; } = "<Aircraft not loaded yet>";
         public string LoadedAircraft { get; private set; } = "<Aircraft not loaded yet>";
 
-
-        //todo: add command line folder to look for config files in. If not provided, use current directory.
-        private void LoadEventBindings(string configFile)
+        private void ClearEventBindings()
         {
-            // Clear previous bindings
             _simConnectEventUIntDataParametersByEventEnum.Clear();
             _simConnectEventToggleSimVarDatumNamesByEventEnum.Clear();
+
+            // reinitialize SimConnect to clear any previous bindings
+            CloseConnection();
+            Init(); 
+        }
+
+        private void LoadEventBindings(string configFile)
+        {
+            ClearEventBindings();
 
             if (!File.Exists(configFile))
             {
@@ -211,8 +223,11 @@ namespace XTouchMiniToMSFS
         {
             if (SimConnect != null)
             {
+                SimConnect.UnsubscribeFromSystemEvent(SystemEvents.AircraftLoaded);
+                System.Threading.Thread.Sleep(500); 
                 SimConnect.Dispose();
                 SimConnect = null;
+                System.Threading.Thread.Sleep(500); 
             }
         }
 
@@ -312,7 +327,7 @@ namespace XTouchMiniToMSFS
         {
             if (strLayer != "LayerA" && strLayer != "LayerB")
             {
-                _logger.LogError($"Invalid knob layer: {strLayer}. Expected 'LayerA' or 'LayerB'.");
+                _logger.LogError($"Invalid layer: {strLayer} when processing knob change. Expected 'LayerA' or 'LayerB'.");
                 return;
             }
             EventsEnum eventsEnumItem = EventsEnum.NotSet;
@@ -422,7 +437,7 @@ namespace XTouchMiniToMSFS
         {
             if (strLayer != "LayerA" && strLayer != "LayerB")
             {
-                _logger.LogError($"Invalid knob layer: {strLayer}. Expected 'LayerA' or 'LayerB'.");
+                _logger.LogError($"Invalid layer: {strLayer} when processing button down. Expected 'LayerA' or 'LayerB'.");
                 return;
             }
             EventsEnum eventsEnumItem = EventsEnum.NotSet;
@@ -630,7 +645,118 @@ namespace XTouchMiniToMSFS
                     _logger.LogError($"Invalid button index: {buttonIndex}.");
                     return;
             }
-            //todo: put this into a method as we'll need to call these for knobs and knob buttons as well
+            var param = DetermineSimConnectParameter(eventsEnumItem);
+            SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, param, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
+        }
+
+        public void KnobButtonDown(string strLayer, int knobIndex)
+        {
+            if (strLayer != "LayerA" && strLayer != "LayerB")
+            {
+                _logger.LogError($"Invalid layer: {strLayer} when processing knob button down. Expected 'LayerA' or 'LayerB'.");
+                return;
+            }
+            EventsEnum eventsEnumItem = EventsEnum.NotSet;
+            switch (knobIndex)
+            {
+                case 1:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton1LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton1LayerBDown;
+                            break;
+                    }
+                    break;
+                case 2:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton2LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton2LayerBDown;
+                            break;
+                    }
+                    break;
+                case 3:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton3LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton3LayerBDown;
+                            break;
+                    }
+                    break;
+                case 4:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton4LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton4LayerBDown;
+                            break;
+                    }
+                    break;
+                case 5:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton5LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton5LayerBDown;
+                            break;
+                    }
+                    break;
+                case 6:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton6LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton6LayerBDown;
+                            break;
+                    }
+                    break;
+                case 7:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton7LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton7LayerBDown;
+                            break;
+                    }
+                    break;
+                case 8:
+                    switch (strLayer)
+                    {
+                        case "LayerA":
+                            eventsEnumItem = EventsEnum.KnobButton8LayerADown;
+                            break;
+                        case "LayerB":
+                            eventsEnumItem = EventsEnum.KnobButton8LayerBDown;
+                            break;
+                    }
+                    break;
+                default:
+                    _logger.LogError($"Invalid knob index: {knobIndex} when processing knob button down.");
+                    return;
+            }
+            var param = DetermineSimConnectParameter(eventsEnumItem);
+            SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, param, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
+        }
+
+        private uint DetermineSimConnectParameter(EventsEnum eventsEnumItem)
+        {
             uint param = 0;
             if (_simConnectEventUIntDataParametersByEventEnum.ContainsKey(eventsEnumItem))
                 param = _simConnectEventUIntDataParametersByEventEnum[eventsEnumItem];
@@ -651,14 +777,15 @@ namespace XTouchMiniToMSFS
                 SimConnect.ClearDataDefinition(DEFINITIONS.BoolStruct);
                 param = (uint)(_retreivedBoolValue ? 0 : 1);
             }
-            SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, param, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
+            return param;
         }
 
         private bool _retreivedBoolValue = false;
 
         enum NOTIFICATION_GROUP_ID
         {
-            Highest = 1 //(int) SimConnect.SIMCONNECT_GROUP_PRIORITY_HIGHEST
+            Highest = 1, //(int) SimConnect.SIMCONNECT_GROUP_PRIORITY_HIGHEST
+            Main = 2 // represents all our events, so we can use it to group them together
         }
 
         //todo: how to deal with a second XTouch Mini?
@@ -702,6 +829,16 @@ namespace XTouchMiniToMSFS
             Knob8LayerBIncrease,
             Knob8LayerBDecrease,
 
+            // layerA knob buttons
+            KnobButton1LayerADown,
+            KnobButton2LayerADown,
+            KnobButton3LayerADown,
+            KnobButton4LayerADown,
+            KnobButton5LayerADown,
+            KnobButton6LayerADown,
+            KnobButton7LayerADown,
+            KnobButton8LayerADown,
+
             // layerA buttons
             Button1LayerADown,
             Button2LayerADown,
@@ -721,6 +858,16 @@ namespace XTouchMiniToMSFS
             Button16LayerADown,
             Button17LayerADown,
             Button18LayerADown,
+
+            // layerB knob buttons
+            KnobButton1LayerBDown,
+            KnobButton2LayerBDown,
+            KnobButton3LayerBDown,
+            KnobButton4LayerBDown,
+            KnobButton5LayerBDown,
+            KnobButton6LayerBDown,
+            KnobButton7LayerBDown,
+            KnobButton8LayerBDown,
 
             // layerB buttons
             Button1LayerBDown,

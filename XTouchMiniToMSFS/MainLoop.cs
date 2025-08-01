@@ -23,7 +23,7 @@ namespace XTouchMiniToMSFS
         public async Task Run()
         {
             _logger.LogTrace("Starting MainLoop...");
-            //todo: what if there are more than one XTouch Mini? 
+            //todo: Add support for more than one XTouch Mini
             var controller = await XTouchMiniStandardController.ConnectAsync(NullLogger.Instance, "X-TOUCH MINI");
             try
             {
@@ -63,6 +63,12 @@ namespace XTouchMiniToMSFS
                 {
                     _logger.LogTrace($"Button {args.Button} in {args.Layer} pressed");
                     _simConnectWrapper.ButtonDown(args.Layer.ToString(), args.Button);
+                };
+
+                controller.KnobDown += (sender, args) =>
+                {
+                    _logger.LogTrace($"Knob {args.Knob} in {args.Layer} pressed");
+                    _simConnectWrapper.KnobButtonDown(args.Layer.ToString(), args.Knob);
                 };
 
                 await MainSimConnectLoop();
@@ -121,9 +127,7 @@ namespace XTouchMiniToMSFS
                                     cts.Cancel();
                                 }
                                 else
-                                {
                                     Thread.Sleep(1000);
-                                }
                             }
                         });
 
