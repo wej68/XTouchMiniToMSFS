@@ -1,0 +1,52 @@
+name: Build and Release .NET Framework App
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v1
+
+    - name: Setup NuGet
+      uses: NuGet/setup-nuget@v1.0.5
+
+    - name: Restore Packages
+      run: nuget restore XTouchMiniToMSFS.sln
+
+    - name: Build Solution
+      run: |
+        msbuild.exe XTouchMiniToMSFS.sln /p:platform="Any CPU" /p:configuration="Release"
+
+    - name: Create zip archive
+      run: |
+        Compress-Archive -Path ".\XTouchMiniToMSFS\bin\Release" -DestinationPath "XTouchMiniToMSFS.zip" 
+
+    - name: Create Release
+      id: create_release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: v${{ github.run_number }}
+        release_name: Release v${{ github.run_number }}
+        draft: false
+        prerelease: false
+
+    - name: Upload Release Asset
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ steps.create_release.outputs.upload_url }}
+        asset_path: ./XTouchMiniToMSFS.zip
+        asset_name: XTouchMiniToMSFS.zip
+        asset_content_type: application/zip
