@@ -74,6 +74,7 @@ namespace XTouchMiniToMSFS
 
         private Dictionary<Enum, uint> _simConnectEventUIntDataParametersByEventEnum = new Dictionary<Enum, uint>();
         private Dictionary<Enum, string> _simConnectEventToggleSimVarDatumNamesByEventEnum = new Dictionary<Enum, string>();
+        private Dictionary<Enum, Tuple<short, short>> _simConnectEventMinMaxTogglesByEventEnum = new Dictionary<Enum, Tuple<short, short>>();
 
 
         // Define a DTO for deserialization
@@ -95,6 +96,7 @@ namespace XTouchMiniToMSFS
         {
             _simConnectEventUIntDataParametersByEventEnum.Clear();
             _simConnectEventToggleSimVarDatumNamesByEventEnum.Clear();
+            _simConnectEventMinMaxTogglesByEventEnum.Clear();
 
             // reinitialize SimConnect to clear any previous bindings
             CloseConnection();
@@ -175,6 +177,30 @@ namespace XTouchMiniToMSFS
                         var simVarDatumName = binding.Parameter.Substring("TOGGLE=".Length).Trim();
                         _simConnectEventToggleSimVarDatumNamesByEventEnum.Add(eventsEnumItem, simVarDatumName);
                         _logger.LogTrace($"Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} as a TOGGLE with SimVar {simVarDatumName}");
+                    }
+                    else if (binding.Parameter.StartsWith("MIN_MAX_TOGGLE="))
+                    {
+                        var strMinMaxClause = binding.Parameter.Substring("MIN_MAX_TOGGLE=".Length).Trim();
+                        var minMaxTokens = strMinMaxClause.Split(',');
+                        if (minMaxTokens.Length != 2)
+                        {
+                            _logger.LogError($"MIN_MAX_TOGGLE requires 2 integer values separated by a comma: {binding.XTouchMiniEvent}. Ignoring");
+                            continue;
+                        }
+                        short minValue;
+                        if (!Int16.TryParse(minMaxTokens[0], out minValue))
+                        {
+                            _logger.LogError($"Couldn't parse first value in MIN_MAX_TOGGLE: {binding.XTouchMiniEvent}. Ignoring");
+                            continue;
+                        }
+                        short maxValue;
+                        if (!Int16.TryParse(minMaxTokens[1], out maxValue))
+                        {
+                            _logger.LogError($"Couldn't parse 2nd value in MIN_MAX_TOGGLE: {binding.XTouchMiniEvent}. Ignoring");
+                            continue;
+                        }
+                        _simConnectEventMinMaxTogglesByEventEnum.Add(eventsEnumItem, new Tuple<short,short>(minValue, maxValue));
+                        _logger.LogTrace($"Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} as a MIN_MAX_TOGGLE with min {minValue} and max {maxValue}");
                     }
                     else if (UInt32.TryParse(binding.Parameter, out simConnectEventDataUIntValue))
                     {
@@ -755,6 +781,28 @@ namespace XTouchMiniToMSFS
             SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, param, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
         }
 
+        public void FaderMoved(string strLayer, int faderPosition)
+        {
+            if (strLayer != "LayerA" && strLayer != "LayerB")
+            {
+                _logger.LogError($"Invalid layer: {strLayer} when processing fader move. Expected 'LayerA' or 'LayerB'.");
+                return;
+            }
+            EventsEnum eventsEnumItem = EventsEnum.NotSet;
+            switch (strLayer)
+            {
+                case "LayerA":
+                    eventsEnumItem = EventsEnum.FaderLayerAMove;
+                    break;
+                case "LayerB":
+                    eventsEnumItem = EventsEnum.FaderLayerBMove;
+                    break;
+            }
+            var resultsTuple = DetermineFaderSimConnectParameter(eventsEnumItem, faderPosition);
+            if (resultsTuple.Item1)
+                SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, resultsTuple.Item2, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
+        }
+
         private uint DetermineSimConnectParameter(EventsEnum eventsEnumItem)
         {
             uint param = 0;
@@ -778,6 +826,30 @@ namespace XTouchMiniToMSFS
                 param = (uint)(_retreivedBoolValue ? 0 : 1);
             }
             return param;
+        }
+
+        private const int FaderMinValue = 0;
+        private const int FaderMaxValue = 127;
+
+        private Tuple<bool, uint> DetermineFaderSimConnectParameter(EventsEnum eventsEnumItem, int faderPosition)
+        {
+            bool matchedMinOrMax = false;
+            uint param = 0;
+            if (_simConnectEventMinMaxTogglesByEventEnum.ContainsKey(eventsEnumItem))
+            {
+                var minMaxTuple = _simConnectEventMinMaxTogglesByEventEnum[eventsEnumItem];
+                if (faderPosition == FaderMinValue)
+                {
+                    param = (uint)minMaxTuple.Item1;
+                    matchedMinOrMax = true;
+                }
+                else if (faderPosition == FaderMaxValue)
+                {
+                    param = (uint)minMaxTuple.Item2;
+                    matchedMinOrMax = true;
+                }
+            }
+            return new Tuple<bool, uint>(matchedMinOrMax, param);
         }
 
         private bool _retreivedBoolValue = false;
@@ -888,6 +960,10 @@ namespace XTouchMiniToMSFS
             Button16LayerBDown,
             Button17LayerBDown,
             Button18LayerBDown,
+
+            // Fader
+            FaderLayerAMove,
+            FaderLayerBMove,
         }
 
 

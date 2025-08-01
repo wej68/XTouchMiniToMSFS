@@ -31,9 +31,7 @@ namespace XTouchMiniToMSFS
 
                 //todo: implement real handlers for these
                 controller.ButtonUp += (sender, args) => _logger.LogTrace($"Button {args.Button} in {args.Layer} released");
-                controller.KnobDown += (sender, args) => _logger.LogTrace($"Knob {args.Knob} in {args.Layer} pressed");
                 controller.KnobUp += (sender, args) => _logger.LogTrace($"Knob {args.Knob} in {args.Layer} released");
-                controller.FaderMoved += (sender, args) => _logger.LogTrace($"Fader {args.Layer} moved to position {args.Position}");
 
                 _simConnectWrapper.Init();
 
@@ -69,6 +67,12 @@ namespace XTouchMiniToMSFS
                 {
                     _logger.LogTrace($"Knob {args.Knob} in {args.Layer} pressed");
                     _simConnectWrapper.KnobButtonDown(args.Layer.ToString(), args.Knob);
+                };
+
+                controller.FaderMoved += (sender, args) =>
+                {
+                    _logger.LogTrace($"Fader {args.Layer} moved to position {args.Position}");
+                    _simConnectWrapper.FaderMoved(args.Layer.ToString(), args.Position);
                 };
 
                 await MainSimConnectLoop();

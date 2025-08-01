@@ -37,5 +37,7 @@
   { "XTouchMiniEvent": "Knob7LayerBIncrease", "SimConnectEvent": "AP_ALT_VAR_INC" },
   { "XTouchMiniEvent": "Knob7LayerBDecrease", "SimConnectEvent": "AP_ALT_VAR_DEC" },
   { "XTouchMiniEvent": "Knob8LayerBIncrease", "SimConnectEvent": "KOHLSMAN_INC" },
-  { "XTouchMiniEvent": "Knob8LayerBDecrease", "SimConnectEvent": "KOHLSMAN_DEC" }
+  { "XTouchMiniEvent": "Knob8LayerBDecrease", "SimConnectEvent": "KOHLSMAN_DEC" },
+
+  { "XTouchMiniEvent": "FaderLayerAMove", "SimConnectEvent": "GEAR_SET", "Parameter": "MIN_MAX_TOGGLE=1,0" }
 ]
