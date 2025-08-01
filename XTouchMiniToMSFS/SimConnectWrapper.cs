@@ -38,11 +38,14 @@ namespace XTouchMiniToMSFS
                 SimConnect.OnRecvException += new SimConnect.RecvExceptionEventHandler(simconnect_OnRecvException);
                 SimConnect.OnRecvSystemState += new SimConnect.RecvSystemStateEventHandler(simconnect_OnRecvSystemState);
 
+                //////////////////////////////////
+                // get the loaded aircraft and load the event bindings for it
+                // todo: this should be done in a more elegant way, perhaps by listening to an event when the aircraft is loaded.
                 SimConnect.RequestSystemState(SystemStateRequests.AircraftLoaded, "AircraftLoaded");
-                System.Threading.Thread.Sleep(1000); //todo: this is a hack to wait for the system state to be received before proceeding. Better way to do this?
+                System.Threading.Thread.Sleep(1000); //todo: is this even needed?
                 SimConnect.ReceiveMessage();
                 var configFile = "";
-                if (string.IsNullOrEmpty(_loadedAircraft))
+                if (string.IsNullOrEmpty(_loadedAircraft) || _loadedAircraft.Equals("."))
                 {
                     configFile = $"{_defaultConfigFileName}";
                 }
@@ -50,12 +53,14 @@ namespace XTouchMiniToMSFS
                     configFile = $"{_loadedAircraft}.json";
 
                 LoadEventBindings(configFile);
+                //////////////////////////////////
 
                 SimConnect.OnRecvSimobjectDataBytype += new SimConnect.RecvSimobjectDataBytypeEventHandler(simconnect_OnRecvSimobjectDataBytype);
             }
             catch (COMException exception)
             {
-                _logger.LogError($"COMException connecting to MSFS: {exception.Message}\n{exception.StackTrace}");
+                //_logger.LogError($"COMException connecting to MSFS: {exception.Message}\n{exception.StackTrace}");
+                _logger.LogInformation($"Failed to connect to MSFS");
                 CloseConnection();
             }
             catch (Exception exception)
@@ -74,7 +79,7 @@ namespace XTouchMiniToMSFS
         class EventBinding
         {
             [DataMember]
-            public string Event { get; set; }
+            public string XTouchMiniEvent { get; set; }
             [DataMember]
             public string SimConnectEvent { get; set; }
             [DataMember]
@@ -90,7 +95,7 @@ namespace XTouchMiniToMSFS
 
             if (!File.Exists(configFile))
             {
-                _logger.LogError($"Config file not found: {configFile}. Will use {_defaultConfigFileName}");
+                _logger.LogInformation($"Config file not found: {configFile}. Will use {_defaultConfigFileName}");
                 if (!File.Exists(_defaultConfigFileName))
                 {
                     _logger.LogError($"Default config file not found: {_defaultConfigFileName}. Cannot proceed without a valid config file.");
@@ -99,6 +104,7 @@ namespace XTouchMiniToMSFS
                 configFile = _defaultConfigFileName;
             }
 
+            _logger.LogInformation("Loading event bindings from config file: " + configFile);
 
             List<EventBinding> bindings;
             try
@@ -117,16 +123,16 @@ namespace XTouchMiniToMSFS
 
             foreach (var binding in bindings)
             {
-                if (string.IsNullOrEmpty(binding.Event) || string.IsNullOrEmpty(binding.SimConnectEvent))
+                if (string.IsNullOrEmpty(binding.XTouchMiniEvent) || string.IsNullOrEmpty(binding.SimConnectEvent))
                 {
-                    _logger.LogError($"Invalid binding entry in config: {binding.Event} / {binding.SimConnectEvent}");
+                    _logger.LogError($"Invalid binding entry in config: {binding.XTouchMiniEvent} / {binding.SimConnectEvent}");
                     continue;
                 }
 
                 EventsEnum eventsEnumItem;
-                if (!Enum.TryParse<EventsEnum>(binding.Event, out eventsEnumItem))
+                if (!Enum.TryParse<EventsEnum>(binding.XTouchMiniEvent, out eventsEnumItem))
                 {
-                    _logger.LogError($"Unknown event binding: {binding.Event}. Ignoring");
+                    _logger.LogError($"Unknown event binding: {binding.XTouchMiniEvent}. Ignoring");
                     continue;
                 }
 
@@ -148,7 +154,7 @@ namespace XTouchMiniToMSFS
                     }
                     else
                     {
-                        _logger.LogError($"Error converting data value to uint for event binding {binding.Event}: {binding.Parameter}");
+                        _logger.LogError($"Error converting data value to uint for event binding {binding.XTouchMiniEvent}: {binding.Parameter}");
                         continue;
                     }
                 }
@@ -608,6 +614,7 @@ namespace XTouchMiniToMSFS
             Highest = 1 //(int) SimConnect.SIMCONNECT_GROUP_PRIORITY_HIGHEST
         }
 
+        //todo: how to deal with a second XTouch Mini?
         enum EventsEnum
         {
             NotSet,

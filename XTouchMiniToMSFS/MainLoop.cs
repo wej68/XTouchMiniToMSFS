@@ -21,7 +21,8 @@ namespace XTouchMiniToMSFS
 
         public async Task Run()
         {
-            _logger.LogInformation("Starting MainLoop...");
+            _logger.LogTrace("Starting MainLoop...");
+            //todo: what if there are more than one XTouch Mini? 
             var controller = await XTouchMiniStandardController.ConnectAsync(NullLogger.Instance, "X-TOUCH MINI");
             try
             {
@@ -84,7 +85,7 @@ namespace XTouchMiniToMSFS
                 await Task.Delay(CheckForSimConnectConnectionSeconds * 1000);
                 if (_simConnectWrapper.SimConnect == null)
                 {
-                    _logger.LogWarning("SimConnect disconnected, attempting to reconnect...");
+                    _logger.LogInformation("Attempting to connect to MSFS");
                     _simConnectWrapper.Init();
                 }
             }
