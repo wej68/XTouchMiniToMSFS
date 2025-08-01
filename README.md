@@ -9,7 +9,7 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 
 # Limitations
 - The program does not support multiple X-Touch Minis 
-- Currently only supports knobs left/right and buttons. Support for knob buttons and fader in the future.
+- Currently only supports knobs left/right, buttons down, and knob buttons down. Support buttons up, knob buttons up, and fader in the future.
 - Need to restart the program to apply changes to the mapping. (They're also reloaded when a flight or a plane is loaded in MSFS.)
 - Doesn't support anything more complex than a single SimConnect event per control. There's no ability to chain events or use conditions etc.
 - Doesn't support setting the X-Touch Mini's LEDs. The program only reads the state of the controls and sends events to MSFS.
