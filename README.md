@@ -57,10 +57,10 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
   - The `SimConnectEvent` values are the SimConnect events you want to map to the X-Touch Mini controls. 
     - The program only supports certain flavors of events and then only for certain X-Touch Mini controls. Basically any increment and decrement ones, "set on" ones, and boolean toggles. 
     - The fader control only supports it's use as an on/off switch, which is pretty lame. I couldn't think of much use for the fader so added this support so I could use it as the landing gear lever.
-    - See `https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Event_IDs.htm` for the list of events.
+    - See [here](https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Event_IDs.htm) for the list of events.
   - The `Parameter` field is used to pass additional parameters to the SimConnect event. 
     - See the examples in the `XTouchMiniToMSFS.json` file for examples on how and when to use it. It's only used for certain events. 
-    - The TOGGLE directive requires a SimVariable name. Those can be found here: https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm
+    - The TOGGLE directive requires a SimVariable name. Those can be found [here](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm)
 
 # Troubleshooting 
 - By default, logs are written to the `C:\Logs` folder. You can change this in the App.config file. Search for "serilog:write-to:File.path".
