@@ -88,6 +88,10 @@ namespace XTouchMiniToMSFS
                     _logger.LogInformation("Attempting to connect to MSFS");
                     _simConnectWrapper.Init();
                 }
+                else
+                {
+                    _simConnectWrapper.CheckForEvents();
+                }
             }
         }
     }
