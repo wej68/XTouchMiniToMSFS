@@ -281,16 +281,6 @@ namespace XTouchMiniToMSFS
 
         private bool _waitingForData = false;
 
-        //public void RequestData()
-        //{
-        //    SimConnect.RequestDataOnSimObjectType(DataRequests.RequestAll, DEFINITIONS.Struct1, 0, SIMCONNECT_SIMOBJECT_TYPE.USER);
-        //    _waitingForData = true;
-        //    while (_waitingForData)
-        //    {
-        //        SimConnect.ReceiveMessage(); // Process any pending SimConnect messages
-        //        System.Threading.Thread.Sleep(50); // Small delay to avoid busy-waiting
-        //    }
-        //}
 
         /// <summary>
         /// 
