@@ -27,7 +27,7 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 
 - JSON files are used for mapping X-Touch Mini actions to MSFS events. 
   - The program will look for a json file with the same name as the loaded aircraft in the user's current folder. (The exact aircraft name will be shown in the running program, you'll just need to add a ".json" to it)
-  - If it doesn't find one, it will look for a file name "default.json" in that same folder.
+  - If it doesn't find one, it will look for a file named "default.json" in that same folder.
   - If it doesn't find that one, then it will use the `XTouchMiniToMSFS.json` that's shipped with the program in the same folder as the executable. 
 - It's recommended you create a folder for your custom mappings files, e.g. `C:\MyXTouchMiniToMSFS-mappings`, and copy the shipped `XTouchMiniToMSFS.json` file there, renaming it to "default.json", rather than changing `XTouchMiniToMSFS.json` which will get overrwitten if you re-install the program 
 - Create a Windows shortcut to the program executable and set the "Start in" folder to your custom mappings folder. This way, the program will always look for the JSON files in that folder.
@@ -35,18 +35,19 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 - Out of the box, the shipped configuration has:
   - Layer A:
     - The COM 1 radio's frequency via knob 1 (Mhz) and knob 2 (Hz). Then NAV 1 radio's frequency via knob 3 (Mhz) and knob 4 (Hz). So basically like an old Cessna radio.
-    - And then the 2nd radio is the remaining knobs... COM 2 radio's are knobs 5 and 6, NAV 2 is knobs 7 and 8.
+    - And then the 2nd radio is the remaining knobs... COM 2's knobs are 5 and 6, NAV 2 is knobs 7 and 8.
     - The button below the COM radio's first knob is used to swap the COM radio's active frequency. Same for the NAV radios.
-    - The button below the above COM radio's swap knob turns on the Mic for that radio. The button to it's right toggles the Receive. I.e., the common annunciator functions.
+    - The button below the above COM radio's frequency swap knob turns on the Mic for that radio. The button to it's right toggles the Receive. I.e., the common annunciator functions.
     - The fader is used to toggle the landing gear.
+    - The knob buttons aren't used in this layer.
   - Layer B:
-    - Knob 1 is OBS 1, Knob 2 is OBS 2
+    - Knob 1 is OBS 1. Knob 2 is OBS 2
     - Knob 3 and 4 aren't used
     - Knob 5 is heading bug, knob 6 is DG drift adjustment
     - Knob 6 is altitude bug, knob 8 is barometric pressure adjustment
-    - fader isn't used
+    - The buttons, knob buttons, and fader aren't used in this layer.
 
-- The JSON files are pretty straightforward. See the `Documentation` entries in the `XTouchMiniToMSFS.json` file for details on how to configure the mappings.
+- The JSON files are hopefully straightforward. See the `Documentation` entries in the `XTouchMiniToMSFS.json` file for details on how to configure the mappings.
   - The `XTouchMiniEvent` values are specific to this program. They're made up as follows: [control][index][layer][action]
     - where:
       - `control` is the type of control (e.g. `Knob`, `Button`, `KnobButton`, `Fader`)
