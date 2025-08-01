@@ -87,6 +87,12 @@ namespace XTouchMiniToMSFS
             public string SimConnectEvent { get; set; }
             [DataMember]
             public string Parameter { get; set; }
+
+            /// <summary>
+            ///  This isn't used for anything and is completely ignored. 
+            /// </summary>
+            [DataMember]
+            public string Documentation { get; set; }
         }
 
         public string ConfigFile { get; private set; } = "<Aircraft not loaded yet>";

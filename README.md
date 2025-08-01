@@ -23,7 +23,43 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 - todo
 
 # Configuration
-- todo
+- The program uses an App.config file for overall configuration. You can change the log file location, format, and logging level here.
+
+- JSON files are used for mapping X-Touch Mini actions to MSFS events. 
+  - The program will look for a json file with the same name as the loaded aircraft in the user's current folder. (The exact aircraft name will be shown in the running program, you'll just need to add a ".json" to it)
+  - If it doesn't find one, it will look for a file name "default.json" in that same folder.
+  - If it doesn't find that one, then it will use the `XTouchMiniToMSFS.json` that's shipped with the program in the same folder as the executable. 
+- It's recommended you create a folder for your custom mappings files, e.g. `C:\MyXTouchMiniToMSFS-mappings`, and copy the shipped `XTouchMiniToMSFS.json` file there, renaming it to "default.json", rather than changing `XTouchMiniToMSFS.json` which will get overrwitten if you re-install the program 
+- Create a Windows shortcut to the program executable and set the "Start in" folder to your custom mappings folder. This way, the program will always look for the JSON files in that folder.
+
+- Out of the box, the shipped configuration has:
+  - Layer A:
+    - The COM 1 radio's frequency via knob 1 (Mhz) and knob 2 (Hz). Then NAV 1 radio's frequency via knob 3 (Mhz) and knob 4 (Hz). So basically like an old Cessna radio.
+    - And then the 2nd radio is the remaining knobs... COM 2 radio's are knobs 5 and 6, NAV 2 is knobs 7 and 8.
+    - The button below the COM radio's first knob is used to swap the COM radio's active frequency. Same for the NAV radios.
+    - The button below the above COM radio's swap knob turns on the Mic for that radio. The button to it's right toggles the Receive. I.e., the common annunciator functions.
+    - The fader is used to toggle the landing gear.
+  - Layer B:
+    - Knob 1 is OBS 1, Knob 2 is OBS 2
+    - Knob 3 and 4 aren't used
+    - Knob 5 is heading bug, knob 6 is DG drift adjustment
+    - Knob 6 is altitude bug, knob 8 is barometric pressure adjustment
+    - fader isn't used
+
+- The JSON files are pretty straightforward. See the `Documentation` entries in the `XTouchMiniToMSFS.json` file for details on how to configure the mappings.
+  - The `XTouchMiniEvent` values are specific to this program. They're made up as follows: [control][index][layer][action]
+    - where:
+      - `control` is the type of control (e.g. `Knob`, `Button`, `KnobButton`, `Fader`)
+      - `index` is the index of the control (1-8 for Knobs and KnobButtons, 1-16 for Buttons, N/A for Fader)
+      - `layer` is the bank layer (either `LayerA` or `LayerB`)
+      - `action` is the action to perform (e.g. `Increase` or `Decrease` for Knobs, `Up` or `Down` for Buttons and KnobButtons, and `Move` for Fader)
+  - The `SimConnectEvent` values are the SimConnect events you want to map to the X-Touch Mini controls. 
+    - The program only supports certain flavors of events and then only for certain X-Touch Mini controls. Basically any increment and decrement ones, "set on" ones, and boolean toggles. 
+    - The fader control only supports it's use as an on/off switch, which is pretty lame. I couldn't think of much use for the fader so added this support so I could use it as the landing gear lever.
+    - See `https://docs.flightsimulator.com/html/Programming_Tools/Event_IDs/Event_IDs.htm` for the list of events.
+  - The `Parameter` field is optional and can be used to pass additional parameters to the SimConnect event. 
+    - See the examples in the `XTouchMiniToMSFS.json` file for examples on how and when to use it. It's only used for certain events. 
+    - The TOGGLE directive requires a SimVariable name. Those can be found here: https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm
 
 # Troubleshooting 
 - By default, logs are written to the `C:\Logs` folder. You can change this in the App.config file. Search for "serilog:write-to:File.path".
