@@ -863,7 +863,6 @@ namespace XTouchMiniToMSFS
         enum NOTIFICATION_GROUP_ID
         {
             Highest = 1, //(int) SimConnect.SIMCONNECT_GROUP_PRIORITY_HIGHEST
-            Main = 2 // represents all our events, so we can use it to group them together
         }
 
         //todo: how to deal with a second XTouch Mini?
