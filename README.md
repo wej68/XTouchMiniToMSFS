@@ -9,21 +9,23 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 
 # Limitations
 - The program does not support multiple X-Touch Minis 
-- Currently only supports specific actions for knobs "left" or "right", buttons and knob buttons "down", and fader "move".
-  - Support for button and knob button "up" maybe in the future.
-  - See Configuration section below for supported actions
+- Currently doesn't support the button and knob button "up" events. Maybe in the future.
+- See Configuration section below for supported actions. It's pretty limited but should cover most of the common use cases.
 - Need to restart the program to apply changes to the mapping. (They're also reloaded when a flight or a plane is loaded in MSFS.)
 - Doesn't support anything more complex than a single SimConnect event per control. There's no ability to chain events or use conditions etc.
 - Doesn't support setting the X-Touch Mini's LEDs. The program only reads the state of the controls and sends events to MSFS.
 
-# 3rd party libraries used
-- Jon Skeet's XTouch Mini library: https://github.com/jskeet/DemoCode/tree/main/XTouchMini
-
 # Installation
-- todo
+- Grab the zip file by going to the [github project Releases url](https://github.com/wej68/XTouchMiniToMSFS/releases). Click the zip file link, named `XTouchMiniToMSFS.zip`, for the latest release.
+- Unzip the contents to a folder of your choice.
+- Run the `XTouchMiniToMSFS.exe` file. Or better yet, create a Windows shortcut as described in the Configuration section below.
+
+# Uninstallation
+- Just delete the folder where you unzipped the program. There's no registry entries or anything else that needs to be cleaned up.
+- If you created your own custom mappings folder, you can delete that as well.
 
 # Configuration
-- The program uses an App.config file for overall configuration. You can change the log file location, format, and logging level here.
+- The program uses the `XTouchMiniToMSFS.exe.config` file for high level configuration. You can change the log file location, format, and logging level here.
 
 - JSON files are used for mapping X-Touch Mini actions to MSFS events. 
   - The program will look for a json file with the same name as the loaded aircraft in the user's current folder. (The exact aircraft name will be shown in the running program, you'll just need to add a ".json" to it)
@@ -63,8 +65,12 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
     - The TOGGLE directive requires a SimVariable name. Those can be found [here](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm)
 
 # Troubleshooting 
-- By default, logs are written to the `C:\Logs` folder. You can change this in the App.config file. Search for "serilog:write-to:File.path".
-- You can set the logging level in the App.config file as well. Search for "serilog:minimum-level".
+- By default, logs are written to the `C:\Logs` folder. You can change this in the `XTouchMiniToMSFS.exe.config` file. Search for "serilog:write-to:File.path".
+- You can set the logging level in the `XTouchMiniToMSFS.exe.config` file as well. Search for "serilog:minimum-level".
 
 # Development
 - todo
+
+# 3rd party libraries used
+- Jon Skeet's XTouch Mini library: https://github.com/jskeet/DemoCode/tree/main/XTouchMini
+
