@@ -69,7 +69,15 @@ namespace XTouchMiniToMSFS
 
         public void CheckForEvents()
         {
-            SimConnect.ReceiveMessage();
+            try
+            {
+                SimConnect.ReceiveMessage();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Exception while receiving SimConnect messages");
+                CloseConnection();
+            }
         }
 
         private Dictionary<Enum, uint> _simConnectEventUIntDataParametersByEventEnum = new Dictionary<Enum, uint>();
@@ -95,8 +103,10 @@ namespace XTouchMiniToMSFS
             public string Documentation { get; set; }
         }
 
-        public string ConfigFile { get; private set; } = "<Aircraft not loaded yet>";
-        public string LoadedAircraft { get; private set; } = "<Aircraft not loaded yet>";
+        private const string _aircraftNotYetLoaded = "<Aircraft not loaded yet>";
+        public string ConfigFile { get; private set; } = _aircraftNotYetLoaded;
+        public DateTime ConfigFileLastLoadedAt { get; private set; } = DateTime.MinValue;
+        public string LoadedAircraft { get; private set; } = _aircraftNotYetLoaded;
 
         private void ClearEventBindings()
         {
@@ -109,9 +119,19 @@ namespace XTouchMiniToMSFS
             Init(); 
         }
 
-        private void LoadEventBindings(string configFile)
+        public void ReloadEventBindings()
+        {
+            if (LoadedAircraft.Equals(_aircraftNotYetLoaded))
+                return;
+            LoadEventBindings(LoadedAircraft + ".json");
+        }
+
+        private void LoadEventBindings(string aircraftSpecificConfigFile)
         {
             ClearEventBindings();
+            ConfigFileLastLoadedAt = DateTime.MinValue;
+
+            string configFile = aircraftSpecificConfigFile;
 
             if (!File.Exists(configFile))
             {
@@ -226,6 +246,7 @@ namespace XTouchMiniToMSFS
 
                 SimConnect.MapClientEventToSimEvent(eventsEnumItem, strSimConnectEvent);
             }
+            ConfigFileLastLoadedAt = DateTime.Now;
         }
 
 
@@ -255,7 +276,14 @@ namespace XTouchMiniToMSFS
         {
             if (SimConnect != null)
             {
-                SimConnect.UnsubscribeFromSystemEvent(SystemEvents.AircraftLoaded);
+                try
+                {
+                    SimConnect.UnsubscribeFromSystemEvent(SystemEvents.AircraftLoaded);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Exception unsubscribing from system event");
+                }
                 System.Threading.Thread.Sleep(500); 
                 SimConnect.Dispose();
                 SimConnect = null;
@@ -289,25 +317,27 @@ namespace XTouchMiniToMSFS
             string loadedAircraftFullPathLower = loadedAircraftPath.ToLowerInvariant();
             int prefixIndex = loadedAircraftFullPathLower.IndexOf(prefix);
             int suffixIndex = loadedAircraftFullPathLower.LastIndexOf(suffix);
+            var configFile = "";
 
             if (prefixIndex >= 0 && suffixIndex > prefixIndex)
             {
                 int start = prefixIndex + prefix.Length;
                 int length = suffixIndex - start;
                 LoadedAircraft = loadedAircraftPath.Substring(start, length);
+                configFile = $"{LoadedAircraft}.json";
+            }
+            else if (string.IsNullOrEmpty(loadedAircraftPath) || loadedAircraftPath.Equals("."))
+            {
+                _logger.LogInformation($"LoadedAircraft path not yet set from MSFS: {loadedAircraftPath}");
+                LoadedAircraft = _aircraftNotYetLoaded;
+                configFile = $"{_distributedBindingsFile}";
             }
             else
             {
                 _logger.LogWarning($"Unexpected LoadedAircraft path format from MSFS: {loadedAircraftPath}"); 
                 LoadedAircraft = "Error parsing aircraft path from MSFS";
-            }
-            var configFile = "";
-            if (string.IsNullOrEmpty(LoadedAircraft) || LoadedAircraft.Equals("."))
-            {
                 configFile = $"{_distributedBindingsFile}";
             }
-            else
-                configFile = $"{LoadedAircraft}.json";
 
             LoadEventBindings(configFile);
         }

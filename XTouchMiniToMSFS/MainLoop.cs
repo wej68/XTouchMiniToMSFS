@@ -93,28 +93,37 @@ namespace XTouchMiniToMSFS
         {
             Console.Clear();
 
-
             Console.SetCursorPosition(0, 0);
             Console.WriteLine("--- XTouchMiniToMSFS ---");
-            Console.SetCursorPosition(0, 2);
-            Console.WriteLine($" (note there's a {SimConnectPollingSeconds} second lag) ");
 
+            var isFirstLoop = true;
             var keepRunning = true;
             while (keepRunning)
             {
-                int lineNumber = 4;
+                int lineNumber = 2;
                 Console.SetCursorPosition(0, lineNumber );
                 Console.WriteLine($"MSFS Connection Status:    {(_simConnectWrapper.SimConnect == null ? "Not Connected": "Connected"), -99}   ");
                 Console.SetCursorPosition(0, ++lineNumber);
                 Console.WriteLine($"Aircraft Loaded in MSFS:   {_simConnectWrapper.LoadedAircraft, -99}");
                 Console.SetCursorPosition(0, ++lineNumber);
                 Console.WriteLine($"Current Mapping File:      {_simConnectWrapper.ConfigFile, -99}");
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine($"Mappings Loaded At:        {(_simConnectWrapper.ConfigFileLastLoadedAt == DateTime.MinValue ? "" : _simConnectWrapper.ConfigFileLastLoadedAt.ToLongTimeString()), -99}");
 
                 lineNumber++;
                 Console.SetCursorPosition(0, ++lineNumber);
-                Console.WriteLine("Hit any key to exit");
+                Console.WriteLine("Hit 'R' key to reload mappings, <esc> to exit");
                 Console.SetCursorPosition(0, ++lineNumber);
                 Console.WriteLine("");
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine("");
+
+                string waitingToPollMSFSPrefix = $"Waiting to poll MSFS:  ";
+
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.Write(waitingToPollMSFSPrefix);
+
+                int tickDisplayPosition = 0;
 
                 using (CancellationTokenSource cts = new CancellationTokenSource())
                 {
@@ -123,23 +132,45 @@ namespace XTouchMiniToMSFS
                         // Start a task to monitor for keystrokes
                         Task inputTask = Task.Run(() =>
                         {
-                            while (keepRunning)
+                            while (keepRunning && !cts.Token.IsCancellationRequested)
                             {
+                                if (tickDisplayPosition == 0)
+                                {
+                                    Console.SetCursorPosition(waitingToPollMSFSPrefix.Length, lineNumber);
+                                    Console.Write($"{" ",-99}");
+                                    Console.SetCursorPosition(waitingToPollMSFSPrefix.Length, lineNumber);
+                                }
+
                                 if (Console.KeyAvailable)
                                 {
-                                    keepRunning = false;
-                                    cts.Cancel();
+                                    var keyInfo = Console.ReadKey(intercept: true);
+
+                                    if (_simConnectWrapper.SimConnect != null && keyInfo.Key == ConsoleKey.R)
+                                        _simConnectWrapper.ReloadEventBindings();
+                                    else if (keyInfo.Key == ConsoleKey.Escape)
+                                    {
+                                        keepRunning = false;
+                                        cts.Cancel();
+                                    }
                                 }
                                 else
+                                {
                                     Thread.Sleep(1000);
+                                    Console.SetCursorPosition(waitingToPollMSFSPrefix.Length + tickDisplayPosition++, lineNumber);
+                                    Console.Write(".");
+                                }
                             }
-                        });
+                        }, cts.Token);
 
-                        await Task.Delay(SimConnectPollingSeconds * 1000, cts.Token);
+                        if (!isFirstLoop)
+                            await Task.Delay(SimConnectPollingSeconds * 1000, cts.Token);
+                        isFirstLoop = false;
+
+                        cts.Cancel();
+                        await inputTask;
 
                         if (!keepRunning)
                         {
-                            // If we were cancelled, exit the loop
                             break;
                         }
 
@@ -152,13 +183,19 @@ namespace XTouchMiniToMSFS
                         {
                             _simConnectWrapper.CheckForEvents();
                         }
+
+                        Console.SetCursorPosition(waitingToPollMSFSPrefix.Length, lineNumber);
+                        Console.Write($"{"*polling*",-99}");
+                        Thread.Sleep(1000);
                     }
                     catch (OperationCanceledException)
                     {
+                        Console.WriteLine("");
                         Console.WriteLine("Exiting");
                     }
                     catch (Exception ex)
                     {
+                        Console.WriteLine("");
                         Console.WriteLine($"An error occurred: {ex.Message}");
                     }
                 }
