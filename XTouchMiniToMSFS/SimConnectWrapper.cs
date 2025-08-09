@@ -115,7 +115,7 @@ namespace XTouchMiniToMSFS
             _simConnectEventMinMaxTogglesByEventEnum.Clear();
 
             // reinitialize SimConnect to clear any previous bindings
-            CloseConnection();
+            ResetConnection();
             Init(); 
         }
 
@@ -278,18 +278,23 @@ namespace XTouchMiniToMSFS
             CloseConnection();
         }
 
+        private void ResetConnection()
+        {
+            try
+            {
+                SimConnect.UnsubscribeFromSystemEvent(SystemEvents.AircraftLoaded);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Exception unsubscribing from system event");
+            }
+            CloseConnection();
+        }
+
         private void CloseConnection()
         {
             if (SimConnect != null)
             {
-                try
-                {
-                    SimConnect.UnsubscribeFromSystemEvent(SystemEvents.AircraftLoaded);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Exception unsubscribing from system event");
-                }
                 System.Threading.Thread.Sleep(500); 
                 SimConnect.Dispose();
                 SimConnect = null;

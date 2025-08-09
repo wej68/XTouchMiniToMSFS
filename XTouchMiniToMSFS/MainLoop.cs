@@ -190,8 +190,6 @@ namespace XTouchMiniToMSFS
                     }
                     catch (OperationCanceledException)
                     {
-                        Console.WriteLine("");
-                        Console.WriteLine("Exiting");
                     }
                     catch (Exception ex)
                     {
@@ -200,6 +198,8 @@ namespace XTouchMiniToMSFS
                     }
                 }
             }
+            Console.WriteLine("");
+            Console.WriteLine("Exiting");
         }
     }
 }
