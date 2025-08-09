@@ -24,12 +24,10 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 - Run the `XTouchMiniToMSFS.exe` file. Or better yet, create a Windows shortcut as described in the Configuration section below.
 
 # Uninstallation
-- Just delete the folder where you unzipped the program. There's no registry entries or anything else that needs to be cleaned up.
+- Just delete the folder where you unzipped the program. The install doesn't alter the Windows Registry and there's nothing added to any MSFS folders.
 - If you created your own custom mappings folder, you can delete that as well.
 
 # Configuration
-- The program uses the `XTouchMiniToMSFS.exe.config` file for a very few high level configuration items. You can change the log file location, format, and logging level here.
-
 - JSON files are used for mapping X-Touch Mini actions to MSFS events. 
   - The program will look for a json file with the same name as the loaded aircraft in the user's current folder. The exact aircraft name will be shown in the running program so you'll know what it expects, you'll just need to add a ".json" to it.
   - If it doesn't find one, it will look for a file named "default.json" in that same folder.
@@ -66,6 +64,8 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
   - The `Parameter` field is used to pass additional parameters to the SimConnect event. 
     - See the examples in the `XTouchMiniToMSFS.json` file for examples on how and when to use it. It's only used for certain events. 
     - The TOGGLE directive requires a SimVariable name. Those can be found [here](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm)
+
+- The program uses the `XTouchMiniToMSFS.exe.config` file for a very few high level configuration items. You can change the log file location, format, and logging level here.
 
 # Troubleshooting 
 - As shipped, logs are written to the `C:\Logs` folder. You can change this in the `XTouchMiniToMSFS.exe.config` file. Search for "serilog:write-to:File.path".

@@ -252,7 +252,13 @@ namespace XTouchMiniToMSFS
 
         private void simconnect_OnRecvException(SimConnect sender, SIMCONNECT_RECV_EXCEPTION data)
         {
-            _logger.LogError($"Exception received from MSFS: {((uint)data.dwException)}");
+            string description = GetSimConnectExceptionDescription(data.dwException);
+            _logger.LogError(
+                $"SimConnect Exception received: " +
+                $"Exception={data.dwException} (0x{data.dwException:X}) - {description}, " +
+                $"SendID={data.dwSendID}, " +
+                $"Index={data.dwIndex}"
+            );
         }
 
         private void simconnect_OnRecvOpen(SimConnect sender, SIMCONNECT_RECV_OPEN data)
@@ -354,7 +360,7 @@ namespace XTouchMiniToMSFS
             }
             else
             {
-                _logger.LogError($"Unhandeled request ID from MSFS: {(uint)data.dwRequestID}. Ignoring");
+                _logger.LogError($"Unhandled request ID from MSFS: {(uint)data.dwRequestID}. Ignoring");
             }
         }
 
@@ -1035,6 +1041,38 @@ namespace XTouchMiniToMSFS
             public bool value;
         }
 
+        private static string GetSimConnectExceptionDescription(uint exceptionCode)
+        {
+            switch (exceptionCode)
+            {
+                case 1: return "ERROR_NONE: No error.";
+                case 2: return "ERROR_FAIL: Generic failure.";
+                case 3: return "ERROR_SENDID: Unknown SendID.";
+                case 4: return "ERROR_RECEIVEID: Unknown ReceiveID.";
+                case 5: return "ERROR_UNRECOGNIZED_ID: Unrecognized ID.";
+                case 6: return "ERROR_UNOPENED: SimConnect not opened.";
+                case 7: return "ERROR_VERSION: Incorrect SimConnect version.";
+                case 8: return "ERROR_TOO_MANY_GROUPS: Too many notification groups.";
+                case 9: return "ERROR_NAME_UNRECOGNIZED: Unrecognized name.";
+                case 10: return "ERROR_SIZE_MISMATCH: Data size mismatch.";
+                case 11: return "ERROR_UNRECOGNIZED_REQUEST: Unrecognized request.";
+                case 12: return "ERROR_SIMOBJECT: Invalid sim object.";
+                case 13: return "ERROR_DATA: Invalid data.";
+                case 14: return "ERROR_ALREADY_DEFINED: Already defined.";
+                case 15: return "ERROR_INVALID_ARG: Invalid argument.";
+                case 16: return "ERROR_DESTINATION: Invalid destination.";
+                case 17: return "ERROR_TAG_LIMIT: Too many tags.";
+                case 18: return "ERROR_EVENT_ID: Invalid event ID.";
+                case 19: return "ERROR_DATA_DEFINITION: Invalid data definition.";
+                case 20: return "ERROR_DATA_TYPE: Invalid data type.";
+                case 21: return "ERROR_DIMENSION: Invalid dimension.";
+                case 22: return "ERROR_TOO_MANY_OBJECTS: Too many objects.";
+                case 23: return "ERROR_EVENT_NAME: Invalid event name.";
+                case 24: return "ERROR_CREATE_OBJECT_FAILED: Failed to create object.";
+                case 25: return "ERROR_LOADING: SimConnect is loading.";
+                default: return "Unknown SimConnect error code.";
+            }
+        }
     }
 
 
