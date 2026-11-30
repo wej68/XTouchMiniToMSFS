@@ -1,18 +1,12 @@
 ﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.FlightSimulator.SimConnect;
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.ComTypes;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using System.Threading;
 
 namespace XTouchMiniToMSFS
 {
@@ -57,7 +51,7 @@ namespace XTouchMiniToMSFS
             }
             catch (COMException)
             {
-                _logger.LogInformation($"Failed to connect to MSFS");
+                _logger.LogInformation("Failed to connect to MSFS");
                 CloseConnection();
             }
             catch (Exception exception)
@@ -136,14 +130,15 @@ namespace XTouchMiniToMSFS
             if (!File.Exists(configFile))
             {
                 // aircraft specific config file not found, try the default one
-                _logger.LogInformation($"Aircaft specific config file not found: {configFile}. Try to use user supplied {_userSuppliedDefaultBindingsFile}");
+                _logger.LogInformation("Aircaft specific config file {ConfigFile} not found. Try to use {UserSuppliedFile}", configFile, _userSuppliedDefaultBindingsFile);
                 if (File.Exists(_userSuppliedDefaultBindingsFile))
                 {
                     configFile = _userSuppliedDefaultBindingsFile;
                 }
                 else
                 {
-                    _logger.LogInformation($"User supplied default config file not found: {_userSuppliedDefaultBindingsFile}. Try to use {_distributedBindingsFile} from install folder");
+                    _logger.LogInformation("{UserSuppliedDefaultConfigFile} not found: Try to use {DistributedConfigFile} from install folder",
+                        _userSuppliedDefaultBindingsFile, _distributedBindingsFile);
                     string distributedBindingsFileFullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, _distributedBindingsFile);
 
                     if (File.Exists(distributedBindingsFileFullPath))
@@ -152,7 +147,8 @@ namespace XTouchMiniToMSFS
                     }
                     else
                     {
-                        _logger.LogError($"Bindings file from install folder not found: {distributedBindingsFileFullPath}. Cannot proceed without a valid config file.");
+                        _logger.LogError("Bindings file from install folder not found: {DistributedBindingsFile}. Cannot proceed without a valid config file.",
+                            distributedBindingsFileFullPath);
                         ConfigFile = $"Default config file not found: {_distributedBindingsFile} in install folder. No mappings loaded.";
                         return;
                     }
@@ -174,7 +170,7 @@ namespace XTouchMiniToMSFS
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Error reading config file {configFile}: {ex.Message}");
+                _logger.LogError(ex, "Error reading {configFile}", configFile);
                 return;
             }
 
@@ -182,14 +178,14 @@ namespace XTouchMiniToMSFS
             {
                 if (string.IsNullOrEmpty(binding.XTouchMiniEvent) || string.IsNullOrEmpty(binding.SimConnectEvent))
                 {
-                    _logger.LogError($"Invalid binding entry in config: {binding.XTouchMiniEvent} / {binding.SimConnectEvent}");
+                    _logger.LogError("Invalid binding entry in config: {XTouchMiniEvent} / {SimConnectEvent}", binding.XTouchMiniEvent, binding.SimConnectEvent);
                     continue;
                 }
 
                 EventsEnum eventsEnumItem;
                 if (!Enum.TryParse<EventsEnum>(binding.XTouchMiniEvent, out eventsEnumItem))
                 {
-                    _logger.LogError($"Unknown event binding: {binding.XTouchMiniEvent}. Ignoring");
+                    _logger.LogError("Unknown event binding: {XTouchMiniEvent}. Ignoring", binding.XTouchMiniEvent);
                     continue;
                 }
 
@@ -202,7 +198,8 @@ namespace XTouchMiniToMSFS
                     {
                         var simVarDatumName = binding.Parameter.Substring("TOGGLE=".Length).Trim();
                         _simConnectEventToggleSimVarDatumNamesByEventEnum.Add(eventsEnumItem, simVarDatumName);
-                        _logger.LogTrace($"Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} as a TOGGLE with SimVar {simVarDatumName}");
+                        _logger.LogTrace("Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} as a TOGGLE with SimVar {simVarDatumName}",
+                            eventsEnumItem, strSimConnectEvent, simVarDatumName);
                     }
                     else if (binding.Parameter.StartsWith("MIN_MAX_TOGGLE="))
                     {
@@ -210,38 +207,42 @@ namespace XTouchMiniToMSFS
                         var minMaxTokens = strMinMaxClause.Split(',');
                         if (minMaxTokens.Length != 2)
                         {
-                            _logger.LogError($"MIN_MAX_TOGGLE requires 2 integer values separated by a comma: {binding.XTouchMiniEvent}. Ignoring");
+                            _logger.LogError("MIN_MAX_TOGGLE requires 2 integer values separated by a comma: {XTouchMiniEvent}. Ignoring", binding.XTouchMiniEvent);
                             continue;
                         }
                         short minValue;
                         if (!Int16.TryParse(minMaxTokens[0], out minValue))
                         {
-                            _logger.LogError($"Couldn't parse first value in MIN_MAX_TOGGLE: {binding.XTouchMiniEvent}. Ignoring");
+                            _logger.LogError("Couldn't parse first value in MIN_MAX_TOGGLE: {XTouchMiniEvent}. Ignoring", binding.XTouchMiniEvent);
                             continue;
                         }
                         short maxValue;
                         if (!Int16.TryParse(minMaxTokens[1], out maxValue))
                         {
-                            _logger.LogError($"Couldn't parse 2nd value in MIN_MAX_TOGGLE: {binding.XTouchMiniEvent}. Ignoring");
+                            _logger.LogError("Couldn't parse 2nd value in MIN_MAX_TOGGLE: {XTouchMiniEvent}. Ignoring", binding.XTouchMiniEvent);
                             continue;
                         }
                         _simConnectEventMinMaxTogglesByEventEnum.Add(eventsEnumItem, new Tuple<short,short>(minValue, maxValue));
-                        _logger.LogTrace($"Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} as a MIN_MAX_TOGGLE with min {minValue} and max {maxValue}");
+                        _logger.LogTrace("Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} as a MIN_MAX_TOGGLE with min {minValue} and max {maxValue}",
+                            eventsEnumItem, strSimConnectEvent, minValue, maxValue);
                     }
                     else if (UInt32.TryParse(binding.Parameter, out simConnectEventDataUIntValue))
                     {
                         _simConnectEventUIntDataParametersByEventEnum.Add(eventsEnumItem, simConnectEventDataUIntValue);
-                        _logger.LogTrace($"Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} and value {simConnectEventDataUIntValue}");
+                        _logger.LogTrace("Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} and value {simConnectEventDataUIntValue}",
+                            eventsEnumItem, strSimConnectEvent, simConnectEventDataUIntValue);
                     }
                     else
                     {
-                        _logger.LogError($"Error converting data value to uint for event binding {binding.XTouchMiniEvent}: {binding.Parameter}");
+                        _logger.LogError("Error converting data value to uint for event binding {XTouchMiniEvent}: {Parameter}",
+                            binding.XTouchMiniEvent, binding.Parameter);
                         continue;
                     }
                 }
                 else
                 {
-                    _logger.LogTrace($"Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent}");
+                    _logger.LogTrace("Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent}",
+                        eventsEnumItem, strSimConnectEvent);
                 }
 
                 SimConnect.MapClientEventToSimEvent(eventsEnumItem, strSimConnectEvent);
@@ -253,6 +254,7 @@ namespace XTouchMiniToMSFS
         private void simconnect_OnRecvException(SimConnect sender, SIMCONNECT_RECV_EXCEPTION data)
         {
             string description = GetSimConnectExceptionDescription(data.dwException);
+            //todo: use message template
             _logger.LogError(
                 $"SimConnect Exception received: " +
                 $"Exception={data.dwException} (0x{data.dwException:X}) - {description}, " +
@@ -263,18 +265,18 @@ namespace XTouchMiniToMSFS
 
         private void simconnect_OnRecvOpen(SimConnect sender, SIMCONNECT_RECV_OPEN data)
         {
-            _logger.LogTrace($"Connected to MSFS");
+            _logger.LogTrace("Connected to MSFS");
         }
 
         private void simconnect_OnRecvQuit(SimConnect sender, SIMCONNECT_RECV data)
         {
-            _logger.LogTrace($"MSFS has exited");
+            _logger.LogTrace("MSFS has exited");
             CloseConnection();
         }
 
         public void End()
         {
-            _logger.LogTrace($"Ending MSFS session");
+            _logger.LogTrace("Ending MSFS session");
             CloseConnection();
         }
 
@@ -312,7 +314,7 @@ namespace XTouchMiniToMSFS
             }
             else
             {
-                _logger.LogError($"Unknown request ID from MSFS: {(uint)data.dwRequestID}");
+                _logger.LogError("Unknown request ID from MSFS: {requestID}", (uint)data.dwRequestID);
             }
         }
 
@@ -339,13 +341,13 @@ namespace XTouchMiniToMSFS
             }
             else if (string.IsNullOrEmpty(loadedAircraftPath) || loadedAircraftPath.Equals("."))
             {
-                _logger.LogInformation($"LoadedAircraft path not yet set from MSFS: {loadedAircraftPath}");
+                _logger.LogInformation("LoadedAircraft path not yet set from MSFS: {loadedAircraftPath}", loadedAircraftPath);
                 LoadedAircraft = _aircraftNotYetLoaded;
                 configFile = $"{_distributedBindingsFile}";
             }
             else
             {
-                _logger.LogWarning($"Unexpected LoadedAircraft path format from MSFS: {loadedAircraftPath}"); 
+                _logger.LogWarning("Unexpected LoadedAircraft path format from MSFS: {loadedAircraftPath}", loadedAircraftPath); 
                 LoadedAircraft = "Error parsing aircraft path from MSFS";
                 configFile = $"{_distributedBindingsFile}";
             }
@@ -359,13 +361,13 @@ namespace XTouchMiniToMSFS
             {
                 // loadedAircraftPath will be something like "SimObjects\Airplanes\Carenado_C182RG\aircraft.CFG"
                 var loadedAircraftPath = (string)data.szString;
-                _logger.LogInformation($"New aircraft loaded: {loadedAircraftPath}");
+                _logger.LogInformation("New aircraft loaded: {loadedAircraftPath}", loadedAircraftPath);
 
                 LoadEventBindingsForAircraft(loadedAircraftPath);
             }
             else
             {
-                _logger.LogError($"Unhandled request ID from MSFS: {(uint)data.dwRequestID}. Ignoring");
+                _logger.LogError("Unhandled request ID from MSFS: {requestID}. Ignoring", (uint)data.dwRequestID);
             }
         }
 
@@ -376,13 +378,13 @@ namespace XTouchMiniToMSFS
             {
                 // loadedAircraftPath will be something like "c:\users\myusername\appdata\local\packages\microsoft.flightsimulator_8wekyb3d8bbwe\localcache\packages\official\onestore\asobo-aircraft-c172sp-as1000\simobjects\airplanes\asobo_c172sp_as1000\aircraft.cfg"
                 string loadedAircraftPath = data.szFileName;
-                _logger.LogInformation($"New aircraft loaded: {loadedAircraftPath}");
+                _logger.LogInformation("New aircraft loaded: {loadedAircraftPath}", loadedAircraftPath);
 
                 LoadEventBindingsForAircraft(loadedAircraftPath);
             }
             else
             {
-                _logger.LogError($"Unhandled event ID from MSFS: {(uint)data.uEventID}. Ignoring");
+                _logger.LogError("Unhandled event ID from MSFS: {eventID}. Ignoring", (uint)data.uEventID);
             }
         }
 
@@ -398,9 +400,12 @@ namespace XTouchMiniToMSFS
         /// <param name="magnitude"></param>
         public void KnobChange(string strLayer, int knobIndex, bool isPositive, int magnitude)
         {
+            if (SimConnect == null)
+                return;
+
             if (strLayer != "LayerA" && strLayer != "LayerB")
             {
-                _logger.LogError($"Invalid layer: {strLayer} when processing knob change. Expected 'LayerA' or 'LayerB'.");
+                _logger.LogError("Invalid layer: {Layer} when processing knob change. Expected 'LayerA' or 'LayerB'.", strLayer);
                 return;
             }
             EventsEnum eventsEnumItem = EventsEnum.NotSet;
@@ -495,7 +500,7 @@ namespace XTouchMiniToMSFS
                     }
                     break;
                 default:
-                    _logger.LogError($"Invalid knob index: {knobIndex}.");
+                    _logger.LogError("Invalid knob index: {knobIndex}.", knobIndex);
                     return;
             }
             uint param = 0;
@@ -508,9 +513,12 @@ namespace XTouchMiniToMSFS
 
         public void ButtonDown(string strLayer, int buttonIndex)
         {
+            if (SimConnect == null)
+                return;
+
             if (strLayer != "LayerA" && strLayer != "LayerB")
             {
-                _logger.LogError($"Invalid layer: {strLayer} when processing button down. Expected 'LayerA' or 'LayerB'.");
+                _logger.LogError("Invalid layer: {Layer} when processing button down. Expected 'LayerA' or 'LayerB'.", strLayer);
                 return;
             }
             EventsEnum eventsEnumItem = EventsEnum.NotSet;
@@ -715,7 +723,7 @@ namespace XTouchMiniToMSFS
                     }
                     break;
                 default:
-                    _logger.LogError($"Invalid button index: {buttonIndex}.");
+                    _logger.LogError("Invalid button index: {buttonIndex}.", buttonIndex);
                     return;
             }
             var param = DetermineSimConnectParameter(eventsEnumItem);
@@ -724,9 +732,12 @@ namespace XTouchMiniToMSFS
 
         public void KnobButtonDown(string strLayer, int knobIndex)
         {
+            if (SimConnect == null)
+                return;
+
             if (strLayer != "LayerA" && strLayer != "LayerB")
             {
-                _logger.LogError($"Invalid layer: {strLayer} when processing knob button down. Expected 'LayerA' or 'LayerB'.");
+                _logger.LogError("Invalid layer: {Layer} when processing knob button down. Expected 'LayerA' or 'LayerB'.", strLayer);
                 return;
             }
             EventsEnum eventsEnumItem = EventsEnum.NotSet;
@@ -821,7 +832,7 @@ namespace XTouchMiniToMSFS
                     }
                     break;
                 default:
-                    _logger.LogError($"Invalid knob index: {knobIndex} when processing knob button down.");
+                    _logger.LogError("Invalid knob index: {knobIndex} when processing knob button down.", knobIndex);
                     return;
             }
             var param = DetermineSimConnectParameter(eventsEnumItem);
@@ -830,9 +841,12 @@ namespace XTouchMiniToMSFS
 
         public void FaderMoved(string strLayer, int faderPosition)
         {
+            if (SimConnect == null)
+                return;
+
             if (strLayer != "LayerA" && strLayer != "LayerB")
             {
-                _logger.LogError($"Invalid layer: {strLayer} when processing fader move. Expected 'LayerA' or 'LayerB'.");
+                _logger.LogError("Invalid layer: {Layer} when processing fader move. Expected 'LayerA' or 'LayerB'.", strLayer);
                 return;
             }
             EventsEnum eventsEnumItem = EventsEnum.NotSet;
@@ -862,13 +876,21 @@ namespace XTouchMiniToMSFS
                 SimConnect.RegisterDataDefineStruct<BoolStruct>(DEFINITIONS.BoolStruct);
                 _waitingForData = true;
                 SimConnect.RequestDataOnSimObjectType(DataRequests.BoolRequest, DEFINITIONS.BoolStruct, 0, SIMCONNECT_SIMOBJECT_TYPE.USER);
-                while (_waitingForData)
+
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                while (_waitingForData && sw.ElapsedMilliseconds < 500)
                 {
                     SimConnect.ReceiveMessage();
-                    //todo: avoid blocking indefinitely. 
                     if (_waitingForData)
-                        System.Threading.Thread.Sleep(50); 
+                        Thread.Sleep(5);
                 }
+
+                if (_waitingForData)
+                {
+                    _logger.LogWarning($"Timed out waiting for SimVar {simVarBoolDatumName}", simVarBoolDatumName);
+                    _waitingForData = false;
+                }
+
                 SimConnect.ClearDataDefinition(DEFINITIONS.BoolStruct);
                 param = (uint)(_retreivedBoolValue ? 0 : 1);
             }

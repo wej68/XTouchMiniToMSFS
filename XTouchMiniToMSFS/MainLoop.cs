@@ -5,8 +5,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using XTouchMini.Model;
+using System.Diagnostics;
 
 namespace XTouchMiniToMSFS
 {
@@ -14,6 +16,9 @@ namespace XTouchMiniToMSFS
     {
         private readonly ILogger _logger;
         private SimConnectWrapper _simConnectWrapper = new SimConnectWrapper();
+        private readonly Channel<Action> _simConnectQueue = 
+            Channel.CreateUnbounded<Action>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+
 
         public MainLoop()
         {
@@ -22,68 +27,157 @@ namespace XTouchMiniToMSFS
 
         public async Task Run()
         {
+            // Raise process priority so MSFS cannot starve the WinMM MIDI callback thread
+            Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.High;
+
             _logger.LogTrace("Starting MainLoop...");
             //todo: Add support for more than one XTouch Mini
             var controller = await XTouchMiniStandardController.ConnectAsync(NullLogger.Instance, "X-TOUCH MINI");
-            try
+
+            using (var workerCts = new CancellationTokenSource())
             {
-                _logger.LogInformation("Connected to XTouch-mini");
-
-                //todo: implement real handlers for these
-                controller.ButtonUp += (sender, args) => _logger.LogTrace($"Button {args.Button} in {args.Layer} released");
-                controller.KnobUp += (sender, args) => _logger.LogTrace($"Knob {args.Knob} in {args.Layer} released");
-
-                _simConnectWrapper.Init();
-
-                controller.KnobTurned += (sender, args) =>
+                // Single dedicated worker thread for all SimConnect calls and logging
+                var workerTask = Task.Factory.StartNew(async () =>
                 {
-                    _logger.LogTrace($"Knob {args.Knob} in {args.Layer} turned to position {args.Value}");
+                    Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
 
-                    // this should be calculated in the XTouchMini library, not here.
-                    var isPositive = args.Value > 64 ? true : false;
+                    try
+                    {
+                        while (await _simConnectQueue.Reader.WaitToReadAsync(workerCts.Token))
+                        {
+                            Action work;
+                            while (_simConnectQueue.Reader.TryRead(out work))
+                            {
+                                try
+                                {
+                                    work();
+                                }
+                                catch (Exception ex)
+                                {
+                                    _logger.LogError(ex, "Exception executing queued SimConnect action");
+                                }
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // Expected during shutdown
+                    }
+                }, workerCts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
 
-                    ///////////////////////////////////////
-                    // The Xtouch mini sends information on how fast the knob is changing. slow increase is 65, slightly faster is 66, and so on. Same
-                    // for decreasing. Slow is 63, slightly faster is 62 etc. A simple way to handle this is to pass in the magnitude to KnobChange.
-                    // So 65 = 1, 66 = 2, etc. and in KnobChange, issue one simconnect event for each.
-                    //var magnitude = Math.Abs(args.Value - 64); // 64 is the neutral position, so we take the absolute difference from it
-
-                    // Disable magnitude for now. Doesn't feel right for things I've tried so far. I.e., frequency changes, heading bug
-                    // If it does prove useful for something, need to make it configurable per knob assignment.
-
-                    //_simConnectWrapper.KnobChange(knobIndex, isPositive, magnitude);
-                    ///////////////////////////////////////
-
-                    _simConnectWrapper.KnobChange(args.Layer.ToString(), args.Knob, isPositive, magnitude: 1); 
-                };
-
-                controller.ButtonDown += (sender, args) =>
+                try
                 {
-                    _logger.LogTrace($"Button {args.Button} in {args.Layer} pressed");
-                    _simConnectWrapper.ButtonDown(args.Layer.ToString(), args.Button);
-                };
+                    _logger.LogInformation("Connected to XTouch-mini");
 
-                controller.KnobDown += (sender, args) =>
+                    // Initialize SimConnect on the same single worker thread
+                    _simConnectQueue.Writer.TryWrite(() => _simConnectWrapper.Init());
+
+                    // TODO: Implement real handlers for ButtonUp / KnobUp if needed
+                    controller.ButtonUp += (sender, args) =>
+                    {
+                        var button = args.Button;
+                        var layer = args.Layer;
+                        _simConnectQueue.Writer.TryWrite(() =>
+                            _logger.LogTrace("Button {Button} in {Layer} released", button, layer));
+                    };
+
+                    controller.KnobUp += (sender, args) =>
+                    {
+                        var knob = args.Knob;
+                        var layer = args.Layer;
+                        _simConnectQueue.Writer.TryWrite(() =>
+                            _logger.LogTrace("Knob {Knob} in {Layer} released", knob, layer));
+                    };
+
+                    controller.KnobTurned += (sender, args) =>
+                    {
+                        var layer = args.Layer.ToString();
+                        var knob = args.Knob;
+                        var value = args.Value;
+                        // this should be calculated in the XTouchMini library, not here.
+                        var isPositive = value > 64;
+
+                        ///////////////////////////////////////
+                        // The Xtouch mini sends information on how fast the knob is changing. slow increase is 65, slightly faster is 66, and so on. Same
+                        // for decreasing. Slow is 63, slightly faster is 62 etc. A simple way to handle this is to pass in the magnitude to KnobChange.
+                        // So 65 = 1, 66 = 2, etc. and in KnobChange, issue one simconnect event for each.
+                        //var magnitude = Math.Abs(args.Value - 64); // 64 is the neutral position, so we take the absolute difference from it
+
+                        // Disable magnitude for now. Doesn't feel right for things I've tried so far. I.e., frequency changes, heading bug
+                        // If it does prove useful for something, need to make it configurable per knob assignment.
+
+                        //_simConnectWrapper.KnobChange(knobIndex, isPositive, magnitude);
+                        ///////////////////////////////////////
+
+
+                        _simConnectQueue.Writer.TryWrite(() =>
+                        {
+                            _logger.LogTrace("Knob {Knob} in {Layer} turned to position {Value}", knob, layer, value);
+                            _simConnectWrapper.KnobChange(layer, knob, isPositive, magnitude: 1);
+                        });
+                    };
+
+                    controller.ButtonDown += (sender, args) =>
+                    {
+                        var layer = args.Layer.ToString();
+                        var button = args.Button;
+
+                        _simConnectQueue.Writer.TryWrite(() =>
+                        {
+                            _logger.LogTrace("Button {Button} in {Layer} pressed", button, layer);
+                            _simConnectWrapper.ButtonDown(layer, button);
+                        });
+                    };
+
+                    controller.KnobDown += (sender, args) =>
+                    {
+                        var layer = args.Layer.ToString();
+                        var knob = args.Knob;
+
+                        _simConnectQueue.Writer.TryWrite(() =>
+                        {
+                            _logger.LogTrace("Knob {Knob} in {Layer} pressed", knob, layer);
+                            _simConnectWrapper.KnobButtonDown(layer, knob);
+                        });
+                    };
+
+                    controller.FaderMoved += (sender, args) =>
+                    {
+                        var layer = args.Layer.ToString();
+                        var position = args.Position;
+
+                        _simConnectQueue.Writer.TryWrite(() =>
+                        {
+                            _logger.LogTrace("Fader {Layer} moved to position {Position}", layer, position);
+                            _simConnectWrapper.FaderMoved(layer, position);
+                        });
+                    };
+
+                    await MainSimConnectLoop();
+                }
+                catch (Exception ex)
                 {
-                    _logger.LogTrace($"Knob {args.Knob} in {args.Layer} pressed");
-                    _simConnectWrapper.KnobButtonDown(args.Layer.ToString(), args.Knob);
-                };
-
-                controller.FaderMoved += (sender, args) =>
+                    _logger.LogError(ex, "Exception in MainLoop");
+                }
+                finally
                 {
-                    _logger.LogTrace($"Fader {args.Layer} moved to position {args.Position}");
-                    _simConnectWrapper.FaderMoved(args.Layer.ToString(), args.Position);
-                };
+                    _simConnectQueue.Writer.TryComplete();
+                    workerCts.Cancel();
 
-                await MainSimConnectLoop();
-            }
-            catch(Exception ex)
-            {
-                _logger.LogError($"Exception in MainLoop: {ex.Message}: {ex.StackTrace}");
-            }
-            finally
-            {
-                await controller.DisposeAsync();
+                    try
+                    {
+                        await workerTask;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // Expected during shutdown
+                    }
+
+                    if (controller != null)
+                    {
+                        await controller.DisposeAsync();
+                    }
+                }
             }
         }
 
@@ -146,7 +240,7 @@ namespace XTouchMiniToMSFS
                                     var keyInfo = Console.ReadKey(intercept: true);
 
                                     if (_simConnectWrapper.SimConnect != null && keyInfo.Key == ConsoleKey.R)
-                                        _simConnectWrapper.ReloadEventBindings();
+                                        _simConnectQueue.Writer.TryWrite(() => _simConnectWrapper.ReloadEventBindings());
                                     else if (keyInfo.Key == ConsoleKey.Escape)
                                     {
                                         keepRunning = false;
@@ -181,7 +275,7 @@ namespace XTouchMiniToMSFS
                         }
                         else
                         {
-                            _simConnectWrapper.CheckForEvents();
+                            _simConnectQueue.Writer.TryWrite(() => _simConnectWrapper.CheckForEvents());
                         }
 
                         Console.SetCursorPosition(waitingToPollMSFSPrefix.Length, lineNumber);
