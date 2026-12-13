@@ -187,6 +187,8 @@ namespace XTouchMiniToMSFS
             bool containsComRadioSetMhzControl = false;
             foreach (var binding in bindings)
             {
+                if (binding.Ignore) continue;
+
                 if (string.IsNullOrEmpty(binding.XTouchMiniEvent) || string.IsNullOrEmpty(binding.SimConnectEvent))
                 {
                     _logger.LogError("Invalid binding entry in config: {XTouchMiniEvent} / {SimConnectEvent}", binding.XTouchMiniEvent, binding.SimConnectEvent);

@@ -50,7 +50,7 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
     - Knob 4 is barometric pressure adjustment. knob 5 is DG drift adjustment.
     - Knob 6 isn't used.
     - Knob 7 is altitude bug, knob 8 is heading bug,
-    - The button below the COM1 left knob toggles between 25 kHz 8.33 kHz modes. 
+    - The button below the COM1 left knob toggles between 25 kHz and 8.33 kHz modes. 
     - The button below the COM2 right knob does the same
 
 - The JSON files are hopefully straightforward. See the `Documentation` entries in the `XTouchMiniToMSFS.json` file for details on how to configure the mappings.
@@ -72,7 +72,7 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 
 # Common Problems
 
-- When using COM_RADIO_WHOLE_INC/DEC and COM_RADIO_FRACT_INC/_DEC, MSFS has a bug if the radio is set to 8.33 kHz spacing. Many radios are initialized to this. This manifests itself by the kHz, and subsequently the MHz knob, stop working. The fix for this is to set the radio to 25 kHz mode. In the default mapping, there's a button for this, but you could do the same mapping for another button. This workaround is fine in the US airspace. To properly support 8.33 kHz spacing, you should use the COM_STBY_RADIO_SET_HZ events. I've written code to handle these specifically. This also supports 25 kHz spacing and generally works a little better than using COM_RADIO_WHOLE_INC/DEC and COM_RADIO_FRACT_INC/_DEC
+- When using the COM_RADIO_WHOLE_INC/DEC and COM_RADIO_FRACT_INC/_DEC events, MSFS has a bug if the radio is set to 8.33 kHz spacing. Many radios are initialized to this. This manifests itself by the kHz, and subsequently the MHz knob, stop working. The fix for this is to set the radio to 25 kHz mode. In the default mapping, there's a button for this, but you could do the same mapping for another button. This workaround is fine in the US airspace. To properly support 8.33 kHz spacing, you should use the COM_STBY_RADIO_SET_HZ events. I've written code to handle these specifically. This also supports 25 kHz spacing and generally works a little better than using COM_RADIO_WHOLE_INC/DEC and COM_RADIO_FRACT_INC/_DEC
 
 # Troubleshooting 
 - As shipped, logs are written to the `C:\Logs` folder. You can change this in the `XTouchMiniToMSFS.exe.config` file. Search for "serilog:write-to:File.path".

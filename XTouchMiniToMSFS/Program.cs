@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using Serilog;
 using System;
 using System.Threading.Tasks;
 using XTouchMiniToMSFS;
@@ -23,6 +24,10 @@ class Program
         catch (Exception ex)
         {
             logger.LogError(ex, "Application terminated unexpectedly");
+        }
+        finally
+        {
+            Log.CloseAndFlush();
         }
     }
 

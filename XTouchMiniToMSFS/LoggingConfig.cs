@@ -12,14 +12,16 @@ namespace XTouchMiniToMSFS
 
         public static void ConfigureLogging()
         {
+            var logPath = System.Configuration.ConfigurationManager.AppSettings["serilog:write-to:File.path"]
+                  ?? @"C:\Logs\XTouchMiniToMSFS-.log";
+
             Log.Logger = new LoggerConfiguration()
                 .ReadFrom.AppSettings()
+                .WriteTo.Async(a => a.File(
+                    path: logPath,
+                    rollingInterval: RollingInterval.Day,
+                    outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz}] [{Level:u3}] {Message:lj}{NewLine}{Exception}"))
                 .CreateLogger();
-            //Log.Logger = new LoggerConfiguration()
-            //    .MinimumLevel.Debug()
-            //    .WriteTo.Debug()
-            //    .WriteTo.File("XTouchMiniToMSFS-.log", rollingInterval: RollingInterval.Day)
-            //    .CreateLogger();
 
             LoggerFactory = new SerilogLoggerFactory(Log.Logger); 
         }
