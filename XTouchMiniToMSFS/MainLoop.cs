@@ -203,6 +203,10 @@ namespace XTouchMiniToMSFS
                 Console.WriteLine($"Current Mapping File:      {_simConnectWrapper.ConfigFile, -99}");
                 Console.SetCursorPosition(0, ++lineNumber);
                 Console.WriteLine($"Mappings Loaded At:        {(_simConnectWrapper.ConfigFileLastLoadedAt == DateTime.MinValue ? "" : _simConnectWrapper.ConfigFileLastLoadedAt.ToLongTimeString()), -99}");
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine($"COM1 Spacing:              {(_simConnectWrapper.Com1Spacing()), -99}");
+                Console.SetCursorPosition(0, ++lineNumber);
+                Console.WriteLine($"COM2 Spacing:              {(_simConnectWrapper.Com2Spacing()), -99}");
 
                 lineNumber++;
                 Console.SetCursorPosition(0, ++lineNumber);

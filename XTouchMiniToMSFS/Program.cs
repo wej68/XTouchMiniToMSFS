@@ -1,17 +1,15 @@
 ﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.FlightSimulator.SimConnect;
-using XTouchMiniToMSFS;
 using System;
-using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using XTouchMini.Model;
+using XTouchMiniToMSFS;
 
 class Program
 {
     static async Task Main(string[] args)
     {
+        ConsoleIconHelper.Initialize();
+        Console.Title = "XTouchMiniToMSFS";
+
         LoggingConfig.ConfigureLogging();
 
         var logger = LoggingConfig.LoggerFactory.CreateLogger("XTouchMiniToMSFS");
@@ -27,4 +25,5 @@ class Program
             logger.LogError(ex, "Application terminated unexpectedly");
         }
     }
+
 }

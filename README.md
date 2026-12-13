@@ -6,7 +6,7 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 - Most SimConnect events that support increment/decrement or an on/off value can be used. 
 - Supports XTouch Mini's A and B banks
 - Can have a different mapping for each aircraft
-- Very lightweight with minimal memory and CPU usage
+- Very lightweight with minimal memory, (about 10MB), and virtually 0% CPU usage
 
 # Limitations
 - Currently only supports MSFS 2020. I don't have MSFS 2024 so I can't test it with that. It might work, I have no idea.
@@ -14,7 +14,7 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 - Currently doesn't support the button and knob button "up" events. Maybe in the future.
 - See Configuration section below for supported actions. It's pretty limited but should cover most of the common use cases.
 - Doesn't support anything more complex than a single SimConnect event per control. There's no ability to chain events or use conditions etc.
-- Doesn't support setting the X-Touch Mini's LEDs. The program only reads the state of the controls and sends events to MSFS.
+- Doesn't support setting the X-Touch Mini's LEDs. The program only reads the state of the controls and sends events to MSFS. I only fly in VR so never see the LEDs...
 
 # Installation
 - Grab the zip file by going to the [github project Releases url](https://github.com/wej68/XTouchMiniToMSFS/releases). Click the zip file link, named `XTouchMiniToMSFS.zip`, for the latest release.
@@ -37,18 +37,21 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
 
 - Out of the box, the shipped configuration has:
   - Layer A:
-    - The COM 1 radio's frequency via knob 1 (Mhz) and knob 2 (Hz). Then NAV 1 radio's frequency via knob 3 (Mhz) and knob 4 (Hz). So basically like an old Cessna radio.
+    - The COM 1 radio's frequency via knob 1 (Mhz) and knob 2 (kHz). Then NAV 1 radio's frequency via knob 3 (Mhz) and knob 4 (kHz). So basically like an old Cessna radio.
     - COM/NAV 2 is the same but on the rightmost 4 knobs.
-    - The button below the COM and NAV radios' left knob is used to swap the active frequency.
-    - The button below the above COM radios' active frequency swap knob turns on the Mic for that radio. The button to it's right toggles the Receive. I.e., the common annunciator functions.
+    - Either the Mhz or kHz knob button on the COM and NAV radios swaps the active frequency.
+    - The left most buttons are arranged like a common audio panel. The first column of buttons is for COM1, then COM2, NAV1, NAV2.
+        - The top buttons toggle the Receive.
+        - The bottom buttons, (just for the COM radios), activates the Mic (and Receive) for that radio.
     - The fader is used to toggle the landing gear.
-    - The knob buttons aren't used in this layer. And the unused buttons are 2,4,6,8,12, and 16.
   - Layer B:
     - Knob 1 is OBS 1. Knob 2 is OBS 2.
-    - Knob 3 and 4 aren't used.
-    - Knob 5 is heading bug, knob 6 is DG drift adjustment.
-    - Knob 7 is altitude bug, knob 8 is barometric pressure adjustment.
-    - The buttons, knob buttons, and fader aren't used in this layer.
+    - Knob 3 isn't used.
+    - Knob 4 is barometric pressure adjustment. knob 5 is DG drift adjustment.
+    - Knob 6 isn't used.
+    - Knob 7 is altitude bug, knob 8 is heading bug,
+    - The button below the COM1 left knob toggles between 25 kHz 8.33 kHz modes. 
+    - The button below the COM2 right knob does the same
 
 - The JSON files are hopefully straightforward. See the `Documentation` entries in the `XTouchMiniToMSFS.json` file for details on how to configure the mappings.
   - The `XTouchMiniEvent` values are specific to this program. They're made up as follows: [control][index][layer][action]
@@ -65,7 +68,11 @@ Standalone Windows program to map Behringer X-Touch Mini controls to Microsoft F
     - See the examples in the `XTouchMiniToMSFS.json` file for examples on how and when to use it. It's only used for certain events. 
     - The TOGGLE directive requires a SimVariable name. Those can be found [here](https://docs.flightsimulator.com/html/Programming_Tools/SimVars/Simulation_Variables.htm)
 
-- The program uses the `XTouchMiniToMSFS.exe.config` file for a very few high level configuration items. You can change the log file location, format, and logging level here.
+- The program uses the `XTouchMiniToMSFS.exe.config` file for a very few high level configuration items: You can change the log file location, format, and logging level here.
+
+# Common Problems
+
+- When using COM_RADIO_WHOLE_INC/DEC and COM_RADIO_FRACT_INC/_DEC, MSFS has a bug if the radio is set to 8.33 kHz spacing. Many radios are initialized to this. This manifests itself by the kHz, and subsequently the MHz knob, stop working. The fix for this is to set the radio to 25 kHz mode. In the default mapping, there's a button for this, but you could do the same mapping for another button. This workaround is fine in the US airspace. To properly support 8.33 kHz spacing, you should use the COM_STBY_RADIO_SET_HZ events. I've written code to handle these specifically. This also supports 25 kHz spacing and generally works a little better than using COM_RADIO_WHOLE_INC/DEC and COM_RADIO_FRACT_INC/_DEC
 
 # Troubleshooting 
 - As shipped, logs are written to the `C:\Logs` folder. You can change this in the `XTouchMiniToMSFS.exe.config` file. Search for "serilog:write-to:File.path".

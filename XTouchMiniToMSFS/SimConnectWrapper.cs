@@ -3,6 +3,7 @@ using Microsoft.FlightSimulator.SimConnect;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -15,6 +16,8 @@ namespace XTouchMiniToMSFS
         private readonly ILogger _logger;
         public SimConnect SimConnect { get; private set; }
         private const int WM_USER_SIMCONNECT = 0x402;
+
+        private SimConnectComController _simConnectComController;
 
         public SimConnectWrapper()
         {
@@ -77,12 +80,16 @@ namespace XTouchMiniToMSFS
         private Dictionary<Enum, uint> _simConnectEventUIntDataParametersByEventEnum = new Dictionary<Enum, uint>();
         private Dictionary<Enum, string> _simConnectEventToggleSimVarDatumNamesByEventEnum = new Dictionary<Enum, string>();
         private Dictionary<Enum, Tuple<short, short>> _simConnectEventMinMaxTogglesByEventEnum = new Dictionary<Enum, Tuple<short, short>>();
+        private Dictionary<Enum, SimConnectComController.ComRadioFrequencyControl> _simConnectEventComRadioFrequencyControlsByEventEnum = new Dictionary<Enum, SimConnectComController.ComRadioFrequencyControl>();
+        private Dictionary<Enum, int> _simConnectEventComRadioSwapControlsByEventEnum = new Dictionary<Enum, int>();
 
 
         // Define a DTO for deserialization
         [DataContract]
         class EventBinding
         {
+            [DataMember]
+            public bool Ignore { get; set; } = false;
             [DataMember]
             public string XTouchMiniEvent { get; set; }
             [DataMember]
@@ -107,6 +114,9 @@ namespace XTouchMiniToMSFS
             _simConnectEventUIntDataParametersByEventEnum.Clear();
             _simConnectEventToggleSimVarDatumNamesByEventEnum.Clear();
             _simConnectEventMinMaxTogglesByEventEnum.Clear();
+            _simConnectEventComRadioFrequencyControlsByEventEnum.Clear();
+            _simConnectEventComRadioSwapControlsByEventEnum.Clear();
+            if (_simConnectComController != null) _simConnectComController.Dispose();
 
             // reinitialize SimConnect to clear any previous bindings
             ResetConnection();
@@ -174,6 +184,7 @@ namespace XTouchMiniToMSFS
                 return;
             }
 
+            bool containsComRadioSetMhzControl = false;
             foreach (var binding in bindings)
             {
                 if (string.IsNullOrEmpty(binding.XTouchMiniEvent) || string.IsNullOrEmpty(binding.SimConnectEvent))
@@ -191,6 +202,9 @@ namespace XTouchMiniToMSFS
 
                 var strSimConnectEvent = binding.SimConnectEvent;
                 uint simConnectEventDataUIntValue = 0;
+
+                if (SimConnectComController.SimConnectEvents.Contains(binding.SimConnectEvent))
+                    containsComRadioSetMhzControl = true;
 
                 if (!string.IsNullOrEmpty(binding.Parameter))
                 {
@@ -222,9 +236,42 @@ namespace XTouchMiniToMSFS
                             _logger.LogError("Couldn't parse 2nd value in MIN_MAX_TOGGLE: {XTouchMiniEvent}. Ignoring", binding.XTouchMiniEvent);
                             continue;
                         }
-                        _simConnectEventMinMaxTogglesByEventEnum.Add(eventsEnumItem, new Tuple<short,short>(minValue, maxValue));
+                        _simConnectEventMinMaxTogglesByEventEnum.Add(eventsEnumItem, new Tuple<short, short>(minValue, maxValue));
                         _logger.LogTrace("Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} as a MIN_MAX_TOGGLE with min {minValue} and max {maxValue}",
                             eventsEnumItem, strSimConnectEvent, minValue, maxValue);
+                    }
+                    else if (binding.Parameter.StartsWith("FrequencyRange="))
+                    {
+                        // Note these COM*_STBY_RADIO_SET_HZ call MapClientEventToSimEvent in SimConnectComController
+                        if (binding.SimConnectEvent.StartsWith("COM") && binding.SimConnectEvent.EndsWith("_STBY_RADIO_SET_HZ"))
+                        {
+                            var strFrequencyRange = binding.Parameter.Substring("FrequencyRange=".Length).Trim();
+                            SimConnectComController.FrequencyRange frequencyRange;
+                            if (!Enum.TryParse<SimConnectComController.FrequencyRange>(strFrequencyRange, out frequencyRange))
+                            {
+                                _logger.LogError("Unknown FrequencyRange value {frequencyRange}, {SimConnectEvent}. Ignoring", 
+                                    strFrequencyRange, strSimConnectEvent);
+                                continue;
+                            }
+                            int radioIndex;
+                            switch (binding.SimConnectEvent)
+                            {
+                                case "COM_STBY_RADIO_SET_HZ":
+                                    radioIndex = 1;
+                                    break;
+                                case "COM2_STBY_RADIO_SET_HZ":
+                                    radioIndex = 2;
+                                    break;
+                                default:
+                                    _logger.LogError("Unknown COM*_STBY_RADIO_SET_HZ value {SimConnectEvent}. Ignoring", strSimConnectEvent);
+                                    continue;
+                            }
+                            _simConnectEventComRadioFrequencyControlsByEventEnum.Add(
+                                eventsEnumItem, new SimConnectComController.ComRadioFrequencyControl { FrequencyRange = frequencyRange, RadioIndex = radioIndex });
+                            _logger.LogTrace("Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent} for {RadioIndex} and {FrequencyRange}",
+                                eventsEnumItem, strSimConnectEvent, radioIndex, strFrequencyRange);
+                        }
+                        continue;
                     }
                     else if (UInt32.TryParse(binding.Parameter, out simConnectEventDataUIntValue))
                     {
@@ -234,7 +281,7 @@ namespace XTouchMiniToMSFS
                     }
                     else
                     {
-                        _logger.LogError("Error converting data value to uint for event binding {XTouchMiniEvent}: {Parameter}",
+                        _logger.LogError("Error converting data value to uint for event binding {XTouchMiniEvent}: {Parameter}. Ignoring",
                             binding.XTouchMiniEvent, binding.Parameter);
                         continue;
                     }
@@ -243,10 +290,24 @@ namespace XTouchMiniToMSFS
                 {
                     _logger.LogTrace("Mapping event {eventsEnumItem} to SimConnect event {strSimConnectEvent}",
                         eventsEnumItem, strSimConnectEvent);
+
+                    // note these COM*_RADIO_SWAPs call MapClientEventToSimEvent in SimConnectComController
+                    if (strSimConnectEvent.Equals("COM1_RADIO_SWAP"))
+                    {
+                        _simConnectEventComRadioSwapControlsByEventEnum.Add(eventsEnumItem, 1);
+                        continue;
+                    }
+                    else if (strSimConnectEvent.Equals("COM2_RADIO_SWAP"))
+                    {
+                        _simConnectEventComRadioSwapControlsByEventEnum.Add(eventsEnumItem, 2);
+                        continue;
+                    }
                 }
 
                 SimConnect.MapClientEventToSimEvent(eventsEnumItem, strSimConnectEvent);
             }
+            if (containsComRadioSetMhzControl)
+                _simConnectComController = new SimConnectComController(SimConnect);
             ConfigFileLastLoadedAt = DateTime.Now;
         }
 
@@ -503,12 +564,26 @@ namespace XTouchMiniToMSFS
                     _logger.LogError("Invalid knob index: {knobIndex}.", knobIndex);
                     return;
             }
+            if (_simConnectEventComRadioFrequencyControlsByEventEnum.ContainsKey(eventsEnumItem))
+            {
+                _simConnectComController.Step(_simConnectEventComRadioFrequencyControlsByEventEnum[eventsEnumItem], isPositive ? 1 : -1 );
+                return;
+            }
             uint param = 0;
             if (_simConnectEventUIntDataParametersByEventEnum.ContainsKey(eventsEnumItem))
                 param = _simConnectEventUIntDataParametersByEventEnum[eventsEnumItem];
 
             for (int i = 0; i < magnitude; i++)
                 SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, param, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
+        }
+
+        public string Com1Spacing()
+        {
+            return _simConnectComController?.Com1Spacing;
+        }
+        public string Com2Spacing()
+        {
+            return _simConnectComController?.Com2Spacing;
         }
 
         public void ButtonDown(string strLayer, int buttonIndex)
@@ -726,6 +801,11 @@ namespace XTouchMiniToMSFS
                     _logger.LogError("Invalid button index: {buttonIndex}.", buttonIndex);
                     return;
             }
+            if (_simConnectEventComRadioSwapControlsByEventEnum.ContainsKey(eventsEnumItem))
+            {
+                _simConnectComController.Swap(_simConnectEventComRadioSwapControlsByEventEnum[eventsEnumItem]);
+                return;
+            }
             var param = DetermineSimConnectParameter(eventsEnumItem);
             SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, param, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);
         }
@@ -834,6 +914,11 @@ namespace XTouchMiniToMSFS
                 default:
                     _logger.LogError("Invalid knob index: {knobIndex} when processing knob button down.", knobIndex);
                     return;
+            }
+            if (_simConnectEventComRadioSwapControlsByEventEnum.ContainsKey(eventsEnumItem))
+            {
+                _simConnectComController.Swap(_simConnectEventComRadioSwapControlsByEventEnum[eventsEnumItem]);
+                return;
             }
             var param = DetermineSimConnectParameter(eventsEnumItem);
             SimConnect.TransmitClientEvent(SimConnect.SIMCONNECT_OBJECT_ID_USER, eventsEnumItem, param, NOTIFICATION_GROUP_ID.Highest, SIMCONNECT_EVENT_FLAG.GROUPID_IS_PRIORITY);

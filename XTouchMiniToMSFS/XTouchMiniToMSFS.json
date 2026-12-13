@@ -1,51 +1,75 @@
 [
-  { "XTouchMiniEvent": "Knob1LayerAIncrease", "SimConnectEvent": "COM_RADIO_WHOLE_INC",
+  { "Ignore": "true", "XTouchMiniEvent": "Knob1LayerAIncrease", "SimConnectEvent": "COM_RADIO_WHOLE_INC",
     "Documentation": "This is an example of a simple increment or decrement event. You just need the simconnect event name."
   },
-  { "XTouchMiniEvent": "Knob1LayerADecrease", "SimConnectEvent": "COM_RADIO_WHOLE_DEC" },
-  { "XTouchMiniEvent": "Knob2LayerAIncrease", "SimConnectEvent": "COM_RADIO_FRACT_INC" },
-  { "XTouchMiniEvent": "Knob2LayerADecrease", "SimConnectEvent": "COM_RADIO_FRACT_DEC" },
+  { "Ignore": "true", "XTouchMiniEvent": "Knob1LayerADecrease", "SimConnectEvent": "COM_RADIO_WHOLE_DEC" },
+  { "Ignore": "true", "XTouchMiniEvent": "Knob2LayerAIncrease", "SimConnectEvent": "COM_RADIO_FRACT_INC" },
+  { "Ignore": "true", "XTouchMiniEvent": "Knob2LayerADecrease", "SimConnectEvent": "COM_RADIO_FRACT_DEC" },
+  {
+    "XTouchMiniEvent": "Knob1LayerAIncrease", "SimConnectEvent": "COM_STBY_RADIO_SET_HZ", "Parameter": "FrequencyRange=MHz",
+    "Documentation": "This is a special case for using COM*_STBY_RADIO_SET_HZ. FrequencyRange must be either MHz or kHz"
+  },
+  { "XTouchMiniEvent": "Knob1LayerADecrease", "SimConnectEvent": "COM_STBY_RADIO_SET_HZ", "Parameter":  "FrequencyRange=MHz" },
+  { "XTouchMiniEvent": "Knob2LayerAIncrease", "SimConnectEvent": "COM_STBY_RADIO_SET_HZ", "Parameter":  "FrequencyRange=kHz"  },
+  { "XTouchMiniEvent": "Knob2LayerADecrease", "SimConnectEvent": "COM_STBY_RADIO_SET_HZ", "Parameter":  "FrequencyRange=kHz"  },
   { "XTouchMiniEvent": "Knob3LayerAIncrease", "SimConnectEvent": "NAV1_RADIO_WHOLE_INC" },
   { "XTouchMiniEvent": "Knob3LayerADecrease", "SimConnectEvent": "NAV1_RADIO_WHOLE_DEC" },
   { "XTouchMiniEvent": "Knob4LayerAIncrease", "SimConnectEvent": "NAV1_RADIO_FRACT_INC" },
   { "XTouchMiniEvent": "Knob4LayerADecrease", "SimConnectEvent": "NAV1_RADIO_FRACT_DEC" },
-  { "XTouchMiniEvent": "Knob5LayerAIncrease", "SimConnectEvent": "COM2_RADIO_WHOLE_INC" },
-  { "XTouchMiniEvent": "Knob5LayerADecrease", "SimConnectEvent": "COM2_RADIO_WHOLE_DEC" },
-  { "XTouchMiniEvent": "Knob6LayerAIncrease", "SimConnectEvent": "COM2_RADIO_FRACT_INC" },
-  { "XTouchMiniEvent": "Knob6LayerADecrease", "SimConnectEvent": "COM2_RADIO_FRACT_DEC" },
+  { "Ignore": "true", "XTouchMiniEvent": "Knob5LayerAIncrease", "SimConnectEvent": "COM2_RADIO_WHOLE_INC" },
+  { "Ignore": "true", "XTouchMiniEvent": "Knob5LayerADecrease", "SimConnectEvent": "COM2_RADIO_WHOLE_DEC" },
+  { "Ignore": "true", "XTouchMiniEvent": "Knob6LayerAIncrease", "SimConnectEvent": "COM2_RADIO_FRACT_INC" },
+  { "Ignore": "true", "XTouchMiniEvent": "Knob6LayerADecrease", "SimConnectEvent": "COM2_RADIO_FRACT_DEC" },
+  { "XTouchMiniEvent": "Knob5LayerAIncrease", "SimConnectEvent": "COM2_STBY_RADIO_SET_HZ", "Parameter":  "FrequencyRange=MHz" },
+  { "XTouchMiniEvent": "Knob5LayerADecrease", "SimConnectEvent": "COM2_STBY_RADIO_SET_HZ", "Parameter":  "FrequencyRange=MHz" },
+  { "XTouchMiniEvent": "Knob6LayerAIncrease", "SimConnectEvent": "COM2_STBY_RADIO_SET_HZ", "Parameter":  "FrequencyRange=kHz"  },
+  { "XTouchMiniEvent": "Knob6LayerADecrease", "SimConnectEvent": "COM2_STBY_RADIO_SET_HZ", "Parameter":  "FrequencyRange=kHz"  },
   { "XTouchMiniEvent": "Knob7LayerAIncrease", "SimConnectEvent": "NAV2_RADIO_WHOLE_INC" },
   { "XTouchMiniEvent": "Knob7LayerADecrease", "SimConnectEvent": "NAV2_RADIO_WHOLE_DEC" },
   { "XTouchMiniEvent": "Knob8LayerAIncrease", "SimConnectEvent": "NAV2_RADIO_FRACT_INC" },
   { "XTouchMiniEvent": "Knob8LayerADecrease", "SimConnectEvent": "NAV2_RADIO_FRACT_DEC" },
 
-  { "XTouchMiniEvent": "Button1LayerADown", "SimConnectEvent": "COM1_RADIO_SWAP" },
-  { "XTouchMiniEvent": "Button3LayerADown", "SimConnectEvent": "NAV1_RADIO_SWAP" },
-  { "XTouchMiniEvent": "Button5LayerADown", "SimConnectEvent": "COM2_RADIO_SWAP" },
-  { "XTouchMiniEvent": "Button7LayerADown", "SimConnectEvent": "NAV2_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton1LayerADown", "SimConnectEvent": "COM1_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton2LayerADown", "SimConnectEvent": "COM1_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton3LayerADown", "SimConnectEvent": "NAV1_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton4LayerADown", "SimConnectEvent": "NAV1_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton5LayerADown", "SimConnectEvent": "COM2_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton6LayerADown", "SimConnectEvent": "COM2_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton7LayerADown", "SimConnectEvent": "NAV2_RADIO_SWAP" },
+  { "XTouchMiniEvent": "KnobButton8LayerADown", "SimConnectEvent": "NAV2_RADIO_SWAP" },
 
+  { "XTouchMiniEvent": "Button1LayerADown", "SimConnectEvent": "COM1_RECEIVE_SELECT", "Parameter": "TOGGLE=COM RECEIVE:1",
+    "Documentation": "This is an example of a simple boolean toggle event. The value after the TOGGLE keyword is the SimVar name that's inspected. The event name should be the event that toggles that SimVar's value"
+  },
   { "XTouchMiniEvent": "Button9LayerADown", "SimConnectEvent": "PILOT_TRANSMITTER_SET", "Parameter": "0",
     "Documentation": "This is an example of a simple 'set on' event that requires a parameter to specify which one of several thingies you're changing. In this case which one of the COM radios"
   },
-  { "XTouchMiniEvent": "Button10LayerADown", "SimConnectEvent": "COM1_RECEIVE_SELECT", "Parameter": "TOGGLE=COM RECEIVE:1",
-    "Documentation": "This is an example of a simple boolean toggle event. The value after the TOGGLE keyword is the SimVar name that's inspected. The event name should be the event that toggles that SimVar's value"
-  },
-  { "XTouchMiniEvent": "Button13LayerADown", "SimConnectEvent": "PILOT_TRANSMITTER_SET", "Parameter": "1" },
-  { "XTouchMiniEvent": "Button14LayerADown", "SimConnectEvent": "COM2_RECEIVE_SELECT", "Parameter": "TOGGLE=COM RECEIVE:2" },
+  { "XTouchMiniEvent": "Button2LayerADown", "SimConnectEvent": "COM2_RECEIVE_SELECT", "Parameter": "TOGGLE=COM RECEIVE:2" },
+  { "XTouchMiniEvent": "Button10LayerADown", "SimConnectEvent": "PILOT_TRANSMITTER_SET", "Parameter": "1" },
+  { "XTouchMiniEvent": "Button3LayerADown", "SimConnectEvent": "RADIO_VOR1_IDENT_TOGGLE" },
+  { "XTouchMiniEvent": "Button4LayerADown", "SimConnectEvent": "RADIO_VOR2_IDENT_TOGGLE" },
 
   { "XTouchMiniEvent": "Knob1LayerBIncrease", "SimConnectEvent": "VOR1_OBI_INC" },
   { "XTouchMiniEvent": "Knob1LayerBDecrease", "SimConnectEvent": "VOR1_OBI_DEC" },
   { "XTouchMiniEvent": "Knob2LayerBIncrease", "SimConnectEvent": "VOR2_OBI_INC" },
   { "XTouchMiniEvent": "Knob2LayerBDecrease", "SimConnectEvent": "VOR2_OBI_DEC" },
-  { "XTouchMiniEvent": "Knob5LayerBIncrease", "SimConnectEvent": "HEADING_BUG_INC" },
-  { "XTouchMiniEvent": "Knob5LayerBDecrease", "SimConnectEvent": "HEADING_BUG_DEC" },
-  { "XTouchMiniEvent": "Knob6LayerBIncrease", "SimConnectEvent": "GYRO_DRIFT_INC" },
-  { "XTouchMiniEvent": "Knob6LayerBDecrease", "SimConnectEvent": "GYRO_DRIFT_DEC" },
+  { "XTouchMiniEvent": "Knob4LayerBIncrease", "SimConnectEvent": "KOHLSMAN_INC" },
+  { "XTouchMiniEvent": "Knob4LayerBDecrease", "SimConnectEvent": "KOHLSMAN_DEC" },
+  { "XTouchMiniEvent": "Knob5LayerBIncrease", "SimConnectEvent": "GYRO_DRIFT_INC" },
+  { "XTouchMiniEvent": "Knob5LayerBDecrease", "SimConnectEvent": "GYRO_DRIFT_DEC" },
   { "XTouchMiniEvent": "Knob7LayerBIncrease", "SimConnectEvent": "AP_ALT_VAR_INC" },
   { "XTouchMiniEvent": "Knob7LayerBDecrease", "SimConnectEvent": "AP_ALT_VAR_DEC" },
-  { "XTouchMiniEvent": "Knob8LayerBIncrease", "SimConnectEvent": "KOHLSMAN_INC" },
-  { "XTouchMiniEvent": "Knob8LayerBDecrease", "SimConnectEvent": "KOHLSMAN_DEC" },
+  { "XTouchMiniEvent": "Knob8LayerBIncrease", "SimConnectEvent": "HEADING_BUG_INC" },
+  { "XTouchMiniEvent": "Knob8LayerBDecrease", "SimConnectEvent": "HEADING_BUG_DEC" },
 
-  { "XTouchMiniEvent": "FaderLayerAMove", "SimConnectEvent": "GEAR_SET", "Parameter": "MIN_MAX_TOGGLE=1,0",
+  {
+    "XTouchMiniEvent": "FaderLayerAMove", "SimConnectEvent": "GEAR_SET", "Parameter": "MIN_MAX_TOGGLE=1,0",
     "Documentation": "The MIN_MAX_TOGGLE is only used for the fader. It has 2 values separated by a comma. The first value is used as the parameter when the fader is changed to it's minimum value and the 2nd value is used when the fader is changed to it's maximum value"
-  }
+  },
+
+  {
+    "XTouchMiniEvent": "Button1LayerBDown", "SimConnectEvent": "COM_1_SPACING_MODE_SWITCH",
+    "Documentation": "todo: this works. document"
+  },
+  { "XTouchMiniEvent": "Button5LayerBDown", "SimConnectEvent": "COM_2_SPACING_MODE_SWITCH" }
 ]
